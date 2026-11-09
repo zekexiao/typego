@@ -63,6 +63,7 @@ add_subdirectory(third_party/spdlog EXCLUDE_FROM_ALL)
 # 独立成静态库让可执行程序和单元测试共用同一份实现，避免源码清单两处重复。
 add_library(typego_core STATIC
     src/Settings.cpp
+    src/Licenses.cpp
     src/plugins/IPlugin.cpp
     src/plugins/CalcPlugin.cpp
     src/plugins/ConvertPlugin.cpp
@@ -110,6 +111,7 @@ qt_add_executable(TypeGo
     src/plugins/IntegratedFeatures.cpp
     src/MainWindow.cpp
     src/SettingsView.cpp
+    src/LicensesWidget.cpp
     src/AppLauncher.cpp
     src/GlobalHotkey.cpp
     src/Logger.cpp
@@ -124,6 +126,7 @@ qt_add_executable(TypeGo
     src/UpdateDialog.cpp
     src/Updater.cpp
     resources.qrc
+    assets/licenses.qrc
 )
 
 if(WIN32)
@@ -225,6 +228,8 @@ if(UNIX AND NOT APPLE)
     install(FILES "${CMAKE_CURRENT_BINARY_DIR}/typego" DESTINATION /usr/bin)
     install(FILES assets/typego.desktop DESTINATION /usr/share/applications)
     install(FILES assets/icon.png DESTINATION /usr/share/pixmaps RENAME typego.png)
+    # 开源组件许可全文随包安装，供用户与发行版审阅。
+    install(DIRECTORY assets/licenses/ DESTINATION share/doc/typego/licenses)
 
     set(CPACK_GENERATOR DEB)
     set(CPACK_PACKAGE_NAME typego)

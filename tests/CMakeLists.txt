@@ -35,6 +35,9 @@ if(WIN32)
 endif()
 
 typego_add_test(tst_settings tst_settings.cpp)
+# 开源许可清单与资源文件名必须对上，否则安装包里会缺许可全文。
+typego_add_test(tst_licenses tst_licenses.cpp)
+target_compile_definitions(tst_licenses PRIVATE TYPEGO_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 typego_add_test(tst_release_parser tst_release_parser.cpp)
 typego_add_test(tst_update_check_gate tst_update_check_gate.cpp)
 typego_add_test(tst_app_matcher tst_app_matcher.cpp)

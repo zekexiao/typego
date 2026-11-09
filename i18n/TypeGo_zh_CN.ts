@@ -392,6 +392,14 @@
     </message>
 </context>
 <context>
+    <name>LicensesWidget</name>
+    <message>
+        <location filename="../src/LicensesWidget.cpp" line="70"/>
+        <source>%1 · Version %2</source>
+        <translation>%1 · 版本 %2</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <location filename="../src/main.cpp" line="177"/>
@@ -754,272 +762,284 @@ Open Settings from the tray icon to choose another shortcut.</source>
 <context>
     <name>SettingsView</name>
     <message>
-        <location filename="../src/SettingsView.cpp" line="283"/>
-        <location filename="../src/SettingsView.cpp" line="369"/>
-        <location filename="../src/SettingsView.cpp" line="480"/>
+        <location filename="../src/SettingsView.cpp" line="285"/>
+        <location filename="../src/SettingsView.cpp" line="371"/>
+        <location filename="../src/SettingsView.cpp" line="482"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="284"/>
-        <location filename="../src/SettingsView.cpp" line="402"/>
+        <location filename="../src/SettingsView.cpp" line="286"/>
+        <location filename="../src/SettingsView.cpp" line="404"/>
         <source>Plugins</source>
         <translation>插件</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="383"/>
+        <location filename="../src/SettingsView.cpp" line="385"/>
         <source>Start on boot</source>
         <translation>跟随系统启动</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="590"/>
+        <location filename="../src/SettingsView.cpp" line="592"/>
         <source>System default</source>
         <translation>系统默认</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="598"/>
+        <location filename="../src/SettingsView.cpp" line="600"/>
         <source>Window</source>
         <translation>窗口</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="601"/>
+        <location filename="../src/SettingsView.cpp" line="603"/>
         <source>Show float icon</source>
         <translation>显示浮动图标</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="604"/>
+        <location filename="../src/SettingsView.cpp" line="606"/>
         <source>Auto hide on focus loss</source>
         <translation>失去焦点时隐藏</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="608"/>
+        <location filename="../src/SettingsView.cpp" line="610"/>
         <source>Results</source>
         <translation>结果列表</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="611"/>
+        <location filename="../src/SettingsView.cpp" line="613"/>
         <source>Require double-click to launch apps</source>
         <translation>进入应用需双击</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="614"/>
+        <location filename="../src/SettingsView.cpp" line="616"/>
         <source>Show all apps when search is empty</source>
         <translation>默认显示所有的应用</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="607"/>
+        <location filename="../src/SettingsView.cpp" line="609"/>
         <source>Show main window in taskbar</source>
         <translation>在任务栏显示主窗口</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="535"/>
+        <location filename="../src/SettingsView.cpp" line="537"/>
         <source>Hide uninstall entries</source>
         <translation>隐藏卸载项</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="552"/>
+        <location filename="../src/SettingsView.cpp" line="554"/>
         <source>Add Directory</source>
         <translation>添加目录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="565"/>
+        <location filename="../src/SettingsView.cpp" line="567"/>
         <source>Add Scan Directory</source>
         <translation>添加扫描目录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="373"/>
+        <location filename="../src/SettingsView.cpp" line="375"/>
         <source>Global Hotkey</source>
         <translation>全局唤醒快捷键</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="386"/>
+        <location filename="../src/SettingsView.cpp" line="388"/>
         <source>Start hidden on boot</source>
         <translation>开机时隐藏启动</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="584"/>
+        <location filename="../src/SettingsView.cpp" line="586"/>
         <source>Theme</source>
         <translation>主题</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="579"/>
+        <location filename="../src/SettingsView.cpp" line="581"/>
         <source>System</source>
         <translation>跟随系统</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="580"/>
+        <location filename="../src/SettingsView.cpp" line="582"/>
         <source>Light</source>
         <translation>浅色</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="581"/>
+        <location filename="../src/SettingsView.cpp" line="583"/>
         <source>Dark</source>
         <translation>深色</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="532"/>
+        <location filename="../src/SettingsView.cpp" line="534"/>
         <source>Start Menu</source>
         <translation>开始菜单</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="536"/>
+        <location filename="../src/SettingsView.cpp" line="538"/>
         <source>Custom Directories</source>
         <translation>自定义目录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="553"/>
+        <location filename="../src/SettingsView.cpp" line="555"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="405"/>
+        <location filename="../src/SettingsView.cpp" line="407"/>
         <source>Auto enter on empty args</source>
         <translation>自动进入不需要参数的命令</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="285"/>
-        <location filename="../src/SettingsView.cpp" line="531"/>
+        <location filename="../src/SettingsView.cpp" line="287"/>
+        <location filename="../src/SettingsView.cpp" line="533"/>
         <source>Scan Folders</source>
         <translation>扫描目录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="286"/>
-        <location filename="../src/SettingsView.cpp" line="576"/>
+        <location filename="../src/SettingsView.cpp" line="288"/>
+        <location filename="../src/SettingsView.cpp" line="578"/>
         <source>Interface</source>
         <translation>界面</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="287"/>
-        <location filename="../src/SettingsView.cpp" line="617"/>
+        <location filename="../src/SettingsView.cpp" line="289"/>
+        <location filename="../src/SettingsView.cpp" line="619"/>
         <source>About</source>
         <translation>关于</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="379"/>
+        <location filename="../src/SettingsView.cpp" line="381"/>
         <source>Search</source>
         <translation>搜索</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="380"/>
+        <location filename="../src/SettingsView.cpp" line="382"/>
         <source>Startup</source>
         <translation>启动</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="387"/>
+        <location filename="../src/SettingsView.cpp" line="389"/>
         <source>Privacy</source>
         <translation>隐私</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="389"/>
+        <location filename="../src/SettingsView.cpp" line="391"/>
         <source>Clear</source>
         <translation>清空</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="391"/>
+        <location filename="../src/SettingsView.cpp" line="393"/>
         <source>App usage history used for search ranking</source>
         <translation>用于搜索排序的应用使用记录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="394"/>
+        <location filename="../src/SettingsView.cpp" line="396"/>
         <source>Clear usage history</source>
         <translation>清空使用记录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="395"/>
+        <location filename="../src/SettingsView.cpp" line="397"/>
         <source>Clear the record of how often each app is launched? Search results will no longer be ranked by usage frequency.</source>
         <translation>清空各应用的启动次数记录？搜索结果将不再按使用频次排序。</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="419"/>
+        <location filename="../src/SettingsView.cpp" line="421"/>
         <source>Installed plugins</source>
         <translation>已安装插件</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="421"/>
+        <location filename="../src/SettingsView.cpp" line="423"/>
         <source>Enable all</source>
         <translation>全部启用</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="422"/>
+        <location filename="../src/SettingsView.cpp" line="424"/>
         <source>Disable all</source>
         <translation>全部关闭</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="522"/>
+        <location filename="../src/SettingsView.cpp" line="524"/>
         <source>Enabled</source>
         <translation>启用</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="510"/>
+        <location filename="../src/SettingsView.cpp" line="512"/>
         <source>Global plugin hotkey</source>
         <translation>全局插件快捷键</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="783"/>
+        <location filename="../src/SettingsView.cpp" line="808"/>
         <source>%1 Settings</source>
         <translation>%1 设置</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="539"/>
+        <location filename="../src/SettingsView.cpp" line="541"/>
         <source>Search subdirectories up to 3 levels</source>
         <translation>向下扫描最多 3 层子目录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="587"/>
+        <location filename="../src/SettingsView.cpp" line="589"/>
         <source>Enable frosted glass</source>
         <translation>启用磨砂玻璃</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="597"/>
+        <location filename="../src/SettingsView.cpp" line="599"/>
         <source>Font</source>
         <translation>字体</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="289"/>
-        <location filename="../src/SettingsView.cpp" line="635"/>
+        <location filename="../src/SettingsView.cpp" line="291"/>
+        <location filename="../src/SettingsView.cpp" line="637"/>
         <source>Version %1</source>
         <translation>版本 %1</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="686"/>
+        <location filename="../src/SettingsView.cpp" line="652"/>
+        <location filename="../src/SettingsView.cpp" line="657"/>
+        <location filename="../src/UiSnapshots.cpp" line="241"/>
+        <source>Open Source Licenses</source>
+        <translation>开源许可</translation>
+    </message>
+    <message>
+        <location filename="../src/SettingsView.cpp" line="667"/>
+        <source>Built with Qt and other open source components. Open the license list to read every notice.</source>
+        <translation>由 Qt 等开源组件构建，打开许可清单可查看全部声明。</translation>
+    </message>
+    <message>
+        <location filename="../src/SettingsView.cpp" line="711"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="687"/>
+        <location filename="../src/SettingsView.cpp" line="712"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="712"/>
-        <location filename="../src/SettingsView.cpp" line="764"/>
+        <location filename="../src/SettingsView.cpp" line="737"/>
+        <location filename="../src/SettingsView.cpp" line="789"/>
         <source>Shortcut unavailable</source>
         <translation>快捷键不可用</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="768"/>
+        <location filename="../src/SettingsView.cpp" line="793"/>
         <source>Action failed</source>
         <translation>操作失败</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="769"/>
+        <location filename="../src/SettingsView.cpp" line="794"/>
         <source>The application could not be closed. Save your changes and try again.</source>
         <translation>无法关闭此应用，请先保存修改，再重试。</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="642"/>
-        <location filename="../src/SettingsView.cpp" line="661"/>
-        <location filename="../src/SettingsView.cpp" line="667"/>
+        <location filename="../src/SettingsView.cpp" line="648"/>
+        <location filename="../src/SettingsView.cpp" line="686"/>
+        <location filename="../src/SettingsView.cpp" line="692"/>
         <source>Check for Updates</source>
         <translation>检查更新</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="662"/>
+        <location filename="../src/SettingsView.cpp" line="687"/>
         <source>TypeGo %1 is up to date.</source>
         <translation>TypeGo %1 已是最新版本。</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="667"/>
+        <location filename="../src/SettingsView.cpp" line="692"/>
         <source>Update check failed: %1</source>
         <translation>检查更新失败：%1</translation>
     </message>

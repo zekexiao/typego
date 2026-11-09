@@ -1,6 +1,7 @@
 #include "UiSnapshots.h"
 #include "AppLauncher.h"
 #include "GlobalHotkey.h"
+#include "LicensesWidget.h"
 #include "MainWindow.h"
 #include "PluginSettingsDialog.h"
 #include "Settings.h"
@@ -232,6 +233,14 @@ public:
                         settle();
                     }
                 }
+            }
+            if (wants(QStringLiteral("settings")))
+            {
+                // 开源许可弹窗：清单 + 条文，浅深两套都要能读清等宽正文。
+                PluginSettingsDialog dialog(
+                    QCoreApplication::translate("SettingsView", "Open Source Licenses"), createLicensesWidget(),
+                    &palette);
+                if (!capture(dialog, QStringLiteral("settings-about-licenses"), {880, 560})) return false;
             }
             if (wants(QStringLiteral("tools")))
             {

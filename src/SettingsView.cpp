@@ -5,6 +5,8 @@
 #include "Settings.h"
 #include "ThemeManager.h"
 #include "GlobalHotkey.h"
+#include "Licenses.h"
+#include "LicensesWidget.h"
 #include "Updater.h"
 #include "plugins/IPlugin.h"
 #include "plugins/PluginManager.h"
@@ -639,10 +641,33 @@ SettingsView::SettingsView(Settings *settings, PluginManager *pluginManager, Glo
     aboutCardLayout->addLayout(aboutTextLayout, 1);
     aboutLayout->addWidget(aboutCard);
     // 手动检查更新：发现新版本时走 MainWindow 的更新弹窗，这里只反馈「无更新/失败」。
+    // 开源许可和检查更新并排：两者都是「关于」页的一次性动作，各占一行会把页面拉得过长。
+    auto *aboutActions = new QHBoxLayout;
+    aboutActions->setContentsMargins(0, 0, 0, 0);
+    aboutActions->setSpacing(8);
     m_checkUpdateButton = new QPushButton(tr("Check for Updates"));
     m_checkUpdateButton->setCursor(Qt::PointingHandCursor);
     m_checkUpdateButton->setEnabled(m_updater != nullptr);
-    aboutLayout->addWidget(m_checkUpdateButton, 0, Qt::AlignLeft);
+    aboutActions->addWidget(m_checkUpdateButton, 0);
+    auto *licensesButton = new QPushButton(tr("Open Source Licenses"));
+    licensesButton->setCursor(Qt::PointingHandCursor);
+    connect(licensesButton, &QPushButton::clicked, this, [this]() {
+        // 许可全文很长，放进独立弹窗；塞进关于页会把整页撑成一段滚动条文。
+        // 弹窗默认宽度只够表单，许可条文是 79 列的等宽文本，需要更宽的行宽才不会二次折行。
+        PluginSettingsDialog dialog(tr("Open Source Licenses"), createLicensesWidget(),
+                                    m_themeManager, this);
+        dialog.resize(880, 560);
+        dialog.exec();
+    });
+    aboutActions->addWidget(licensesButton, 0);
+    aboutActions->addStretch();
+    aboutLayout->addLayout(aboutActions);
+    // 一行说明告诉用户「开源许可」里有什么，不必点进去才知道。
+    auto *licensesHint = new QLabel(
+        tr("Built with Qt and other open source components. Open the license list to read every notice."));
+    licensesHint->setObjectName(QStringLiteral("muted"));
+    licensesHint->setWordWrap(true);
+    aboutLayout->addWidget(licensesHint);
     if (m_updater) {
         connect(m_checkUpdateButton, &QPushButton::clicked, this, [this]() {
             m_checkUpdateButton->setEnabled(false);

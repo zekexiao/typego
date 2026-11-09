@@ -192,6 +192,30 @@ QListWidget#scanDirectoryList::item:selected {
     background-color: @SELECTION@;
 }
 
+/* 许可弹窗：左侧组件清单不画外框，右侧正文单独一层卡片，两者边界靠卡片体现。 */
+QListWidget#licenseList {
+    padding: 0;
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+}
+
+QListWidget#licenseList::item {
+    min-height: 22px;
+    padding: 4px 8px;
+    border-radius: 8px;
+}
+
+QTextBrowser#licenseText {
+    padding: 10px 12px;
+    background-color: @GLASS_INSET@;
+    color: @TEXT@;
+    border: 1px solid @BORDER@;
+    border-radius: 12px;
+    selection-background-color: @ACCENT_FILL@;
+    selection-color: white;
+}
+
 QLabel#aboutName {
     color: @TEXT@;
     font-size: 20px;

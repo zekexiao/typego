@@ -59,6 +59,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#BuildBinDir}\*"; DestDir: "{app}"; Excludes: "plugins\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "third_party\everything-sdk\dll\Everything64.dll"; DestDir: "{app}"; Flags: ignoreversion
+; 开源组件许可全文要随即安装包落地，只放在程序资源里无法当面核对。
+Source: "assets\licenses\*.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
