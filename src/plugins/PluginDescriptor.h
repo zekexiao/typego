@@ -12,8 +12,8 @@ struct PluginCommand {
     bool requiresArguments = false;
     bool supportsAutoEnter = false;
     bool directActivation = false;
-    bool supportsDetach = false;
-    PluginPresentation presentation = PluginPresentation::Embedded;
+    // 应用默认为带标题欄的独立窗口；覆盖层不需要宿主标题欄。
+    PluginPresentation presentation = PluginPresentation::Window;
 };
 
 struct PluginDescriptor {

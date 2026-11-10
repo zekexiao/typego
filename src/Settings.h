@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QPoint>
+#include <QRect>
 #include <QSettings>
 
 // 统一读取、保存并通知应用设置变更。
@@ -43,6 +44,12 @@ public:
     Q_INVOKABLE void setPluginEnabled(const QString &name, bool enabled);
     QString pluginHotkey(const QString &name) const;
     void setPluginHotkey(const QString &name, const QString &shortcut);
+    // 内置功能开箱可用的全局快捷键；没有预设时返回空。
+    static QString defaultPluginHotkey(const QString &name);
+    // 独立窗口应用窗口几何：以命令关键字为键，保存位置与尺寸。
+    QRect appWindowGeometry(const QString &name) const;
+    bool hasAppWindowGeometry(const QString &name) const;
+    Q_INVOKABLE void setAppWindowGeometry(const QString &name, const QRect &geometry);
 
     // 插件全局空参数自动进入开关
     Q_INVOKABLE bool pluginAutoEnter() const;

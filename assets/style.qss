@@ -31,12 +31,17 @@ QWidget#windowTitleBar {
     border: none;
 }
 
-/* 分离窗口：无边框 + 自绘标题栏，实底背景避免全局透明样式透出黑底。 */
-QWidget#pluginDetachedWindow {
+/* 独立应用窗口：无边框 + 自绘标题栏，实底背景避免全局透明样式透出黑底。 */
+QWidget#appWindow {
     background-color: @BG@;
 }
 
-/* 嵌回按钮：标题栏文字按钮，与返回键同风格。 */
+/* 覆盖层窗口只作为截图会话的锤点，真正的画面由插件自己绘制。 */
+QWidget#pluginOverlayWindow {
+    background-color: transparent;
+}
+
+/* 启动器入口：标题栏文字按钮。 */
 QPushButton#titleEmbedButton {
     min-height: 0;
     padding: 3px 8px;
@@ -125,7 +130,7 @@ QLabel#pageTitle {
     font-weight: 600;
 }
 
-/* 返回与分离按钮同样自绘图标，这里只保留热区。 */
+/* 标题栏图标按钮（关闭/最小化）：图标自绘，这里只保留热区。 */
 QPushButton#titleBackButton {
     min-height: 0;
     padding: 0;
@@ -790,7 +795,7 @@ QLabel#sidebarCaption { color: @TEXT_SECONDARY@; font-size: 11px; }
 QPushButton#pinnedAppButton { padding: 2px 8px; border-radius: 10px; }
 QPushButton#primary:disabled { background: @INSET@; color: @PLACEHOLDER@; border-color: @BORDER@; }
 QPushButton#danger:disabled { color: @PLACEHOLDER@; border-color: @BORDER@; background: @INSET@; }
-QPushButton#windowCloseButton:focus, QPushButton#titleBackButton:focus { border: 1px solid @BORDER_FOCUS@; }
+QPushButton#windowCloseButton:focus { border: 1px solid @BORDER_FOCUS@; }
 
 /* 插件表单和原生子控件共享宿主视觉，单元格编辑器仍保持紧凑。 */
 QAbstractSpinBox { min-height: 22px; padding: 4px 10px; background: @GLASS_SURFACE@; color: @TEXT@; border: 1px solid @BORDER@; border-radius: 10px; selection-background-color: @ACCENT_FILL@; selection-color: white; }

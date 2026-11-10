@@ -373,7 +373,7 @@ void registerIntegratedFeatures(PluginManager &manager, const PluginPaths &paths
     json.description = QCoreApplication::translate("IntegratedFeatures", "JSON View");
     PluginCommand viewer; viewer.id = QStringLiteral("viewer"); viewer.keyword = QStringLiteral("json");
     viewer.aliases = {QStringLiteral("json-viewer")}; viewer.launchMode = IPlugin::LaunchMode::FullView;
-    viewer.directActivation = true; viewer.supportsDetach = true; json.commands.append(viewer);
+    viewer.directActivation = true; json.commands.append(viewer);
     add(json, [] { return new NeoJsonViewerPlugin; });
     PluginDescriptor todo;
     todo.id = QStringLiteral("todo");
@@ -382,7 +382,7 @@ void registerIntegratedFeatures(PluginManager &manager, const PluginPaths &paths
     todoCommand.keyword = QStringLiteral("todo");
     todoCommand.aliases = {QStringLiteral("daiban"), QStringLiteral("待办")};
     todoCommand.launchMode = IPlugin::LaunchMode::FullView;
-    todoCommand.directActivation = true; todoCommand.supportsDetach = true; todo.commands.append(todoCommand);
+    todoCommand.directActivation = true; todo.commands.append(todoCommand);
     add(todo, [themeManager] {
         auto *plugin = new TodoPlugin;
         plugin->setThemeManager(themeManager);

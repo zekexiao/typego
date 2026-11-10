@@ -5,7 +5,8 @@
 #include <QVariantMap>
 #include <QVariantList>
 
-enum class PluginPresentation { Embedded, Window, Overlay };
+// 应用呈现方式：普通应用是带标题欄的独立窗口，覆盖层（如截屏）由插件自己接管全屏窗口。
+enum class PluginPresentation { Window, Overlay };
 enum class PluginLeaveReason { Navigate, Hide, Disable, Shutdown };
 enum class PluginLeaveDecision { Ready, Refused, Pending };
 enum class PluginQueryContext { Auto, Enter };

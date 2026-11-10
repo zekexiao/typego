@@ -13,6 +13,7 @@
 - `PluginCommand.id` 是应用内部的稳定操作身份。`keyword` 是输入词，`aliases` 是同一操作的等价入口。
 - 一个应用可以有多条不同命令。插件通过 `PluginInvocation.commandId` 分流业务，不需要宿主识别插件名字。
 - 描述、是否有设置页、自动进入和呈现方式由元信息声明；读取它们不会创建实例。
+- 内置应用带默认全局快捷键（`Settings::defaultPluginHotkey`），用户清空后保持为空；快捷键直达直接打开应用窗口。
 - 工厂接收 QObject 父对象，管理器持有运行实例；工厂和构造函数均应轻量。数据库、正文、图片和编辑器继续按需加载。
 - `PluginDescriptor.background` 为 true 时管理器在 `startBackgroundPlugins()`（启动）和插件重新启用时调用 `activate`，用于剪贴板监听这类必须持续工作的插件；禁用或退出时插件应在 `prepareToLeave` 停止后台工作。其余插件仍保持首次使用才创建。
 
@@ -47,19 +48,23 @@
 
 异步完成用原 `invocation.operationId` 发出 `executionFinished(token, result)`。不要自行生成令牌；管理器会校验所属插件并只接收一次最终结果。禁用和正常退出会清除待处理动作。
 
-`directActivation = true` 的命令可以从快捷键直接执行，不先显示启动器；适用于截图等入口。普通列表插件继续通过选中结果的动作执行。新建文档等动作应在明确执行后发生。
+`directActivation = true` 的命令可以从快捷键直接执行，不先显示启动器；适用于截图等入口。有自己界面的功能（Todo、JSON 查看器、设置）也由快捷键直接打开独立窗口。普通列表插件继续通过选中结果的动作执行。新建文档等动作应在明确执行后发生。
 
 当前基座不代替业务模块实现任务并发配额、取消和去重。异步命令必须限制自身运行数量，重复触发时复用或拒绝已有操作，不得无限创建任务。
 
 ## 界面与所有权
 
-`PluginCommand.presentation` 支持 `Embedded`、`Window`、`Overlay`。列表由 `LaunchMode::List` 表示；`FullView` 和带参数的 `QueryView` 可以请求界面。独立窗口不继承主窗口失焦隐藏设置。
+每个功能都是一个独立应用窗口，和启动器平级，不再嵌在启动器结果页里。
 
-实现 `createView(QWidget *parent)` 并使用宿主传入的父对象；宿主统一管理界面销毁。旧 `viewUrl()` 仍由默认实现适配。插件使用 QPointer 或销毁信号维护观察引用，不能让原始缓存指针在界面销毁后失效。
+- `PluginCommand.presentation` 只有两种：`Window`（默认，带宿主标题栏的标准应用窗口）和 `Overlay`（截屏这类自行接管全屏的覆盖层）。
+- 列表仍由 `LaunchMode::List` 表示；`FullView` 和带参数的 `QueryView` 会打开应用窗口。
+- 窗口由 `DesktopHost` 创建和缓存，每个插件一个窗口；同一插件的不同命令（如设置页各分节）复用同一个窗口，切换时只调用 `activate()`。
+- 宿主标题栏提供应用名、“启动器”入口和关闭；插件只拿到内容区父对象，不能替换标题栏。覆盖层拿到顶层窗口本身，因为截屏要改窗口属性。
+- 窗口几何按插件 ID 持久化在 `appWindows/<id>/geometry`，副屏拔插后由 `ScreenPosition::restoreRect` 拉回最近屏幕；覆盖层不保存几何。
+- 关闭窗口（标题栏、Alt+F4、插件 `viewCloseRequested`）统一走 `requestLeave` 保存检查；拒绝时窗口保持打开。启动器隐藏不再影响已打开的应用窗口。
+- 快捷键直达：`directActivation` 或 `Overlay` 的命令直接执行；其余有界面的命令直接开应用窗口，不再先填进启动器输入框。
 
-`activate(invocation)` 在显示前调用，旧插件适配为 `activateCommand()` 和 `activateQuery()`。`deactivate()`、`releaseInactiveResources()` 允许退出当前界面时清理工作状态与可丢弃缓存；不能直接删除仍由宿主缓存的 QWidget。
-
-当前每个应用只缓存一个界面，不应声明需要同时使用的多种呈现方式，也不应在多个窗口之间移动同一个 QWidget。多文档优先在应用窗口内部以标签页承载。独立窗口大小目前为默认值，没有几何持久化；覆盖层只提供全屏承载，截屏、多屏 DPI 与焦点恢复仍由截图模块实现。
+当前每个应用只有一个窗口，不声明需要同时使用的多种呈现方式，也不在多个窗口之间移动同一个 QWidget。多文档优先在应用窗口内部以标签页承载。
 
 ## 离开、禁用和退出
 

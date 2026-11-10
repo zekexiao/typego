@@ -1,13 +1,13 @@
 #include "MainWindow.h"
 
 #include "AppLauncher.h"
+#include "DesktopHost.h"
 #include "Settings.h"
 #include "ThemeManager.h"
 #include "UpdateDialog.h"
 #include "Updater.h"
 #include "utils/IconExtractor.h"
 #include "plugins/PluginManager.h"
-#include "plugins/PluginWindowHost.h"
 
 #include <QWKWidgets/widgetwindowagent.h>
 
@@ -48,7 +48,6 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QShortcut>
-#include <QStackedWidget>
 #include <QStandardPaths>
 #include <QScopeGuard>
 #include <QStyle>
@@ -320,26 +319,6 @@ void TitleBarIconButton::paintEvent(QPaintEvent *event)
     case Glyph::Minimize:
         painter.drawLine(QPointF(center.x() - r, center.y()), QPointF(center.x() + r, center.y()));
         break;
-    case Glyph::Back: {
-        QPainterPath chevron;
-        chevron.moveTo(center.x() + 2.0, center.y() - r);
-        chevron.lineTo(center.x() - 3.0, center.y());
-        chevron.lineTo(center.x() + 2.0, center.y() + r);
-        painter.drawPath(chevron);
-        break;
-    }
-    case Glyph::Detach: {
-        // 缺一个角的方框 + 指向右上方的箭头，表示脱离到独立窗口。
-        QPainterPath frame;
-        frame.moveTo(center.x() - 1.5, center.y() - r);
-        frame.lineTo(center.x() - r, center.y() - r);
-        frame.lineTo(center.x() - r, center.y() + r);
-        frame.lineTo(center.x() + r, center.y() + r);
-        frame.lineTo(center.x() + r, center.y() + 1.5);
-        painter.drawPath(frame);
-        painter.drawLine(QPointF(center.x() - 0.5, center.y() + 0.5), QPointF(center.x() + r, center.y() - r));
-        break;
-    }
     }
 }
 
@@ -627,11 +606,12 @@ void CommandLineEdit::clearToken(const QString &value)
         m_updating = false;
 }
 
-MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Settings *settings,
-                       Updater *updater, ThemeManager *themeManager, QWidget *parent)
+MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, DesktopHost *desktop,
+                       Settings *settings, Updater *updater, ThemeManager *themeManager, QWidget *parent)
     : QWidget(parent)
     , m_launcher(launcher)
     , m_pluginManager(pluginManager)
+    , m_desktop(desktop)
     , m_settings(settings)
     , m_updater(updater)
     , m_themeManager(themeManager)
@@ -656,28 +636,22 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Sett
     titleBar->installEventFilter(this);
     auto *titleLayout = new QHBoxLayout(titleBar);
     titleLayout->setContentsMargins(8, 0, 8, 0);
-    m_titleBackSlot = new QWidget(titleBar);
-    m_titleBackSlot->setObjectName(QStringLiteral("titleBackSlot"));
-    m_titleBackSlot->setAutoFillBackground(false);
-    m_titleBackSlot->setFixedWidth(100);
-    auto *backSlotLayout = new QHBoxLayout(m_titleBackSlot);
-    backSlotLayout->setContentsMargins(0, 0, 0, 0);
-    backSlotLayout->setSpacing(0);
-    m_pluginBackButton = new TitleBarIconButton(TitleBarIconButton::Glyph::Back, themeManager, m_titleBackSlot);
-    m_pluginBackButton->setObjectName(QStringLiteral("titleBackButton"));
-    m_pluginBackButton->setToolTip(tr("Back to results"));
-    m_pluginBackButton->setAccessibleName(tr("Back"));
-    m_pluginBackButton->hide();
-    backSlotLayout->addWidget(m_pluginBackButton);
-    backSlotLayout->addStretch();
+    // 左侧槽位与右侧等宽，标题才能落在窗口真正的水平中线上。
+    auto *leftSlot = new QWidget(titleBar);
+    leftSlot->setObjectName(QStringLiteral("titleBackSlot"));
+    leftSlot->setAutoFillBackground(false);
+    leftSlot->setFixedWidth(100);
+    auto *leftSlotLayout = new QHBoxLayout(leftSlot);
+    leftSlotLayout->setContentsMargins(0, 0, 0, 0);
+    leftSlotLayout->setSpacing(0);
+    leftSlotLayout->addStretch();
     auto *titleLabel = new QLabel(QStringLiteral("TypeGo"), titleBar);
     titleLabel->setObjectName(QStringLiteral("windowTitle"));
     titleLabel->setAlignment(Qt::AlignCenter);
-    titleLayout->addWidget(m_titleBackSlot);
+    titleLayout->addWidget(leftSlot);
     titleLayout->addStretch();
     titleLayout->addWidget(titleLabel);
     titleLayout->addStretch();
-    // 右侧用与左侧等宽的槽位放分离和关闭按钮，标题才会落在窗口真正的水平中线上。
     auto *closeSlot = new QWidget(titleBar);
     closeSlot->setObjectName(QStringLiteral("titleBackSlot"));
     closeSlot->setFixedWidth(100);
@@ -685,13 +659,6 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Sett
     closeSlotLayout->setContentsMargins(0, 0, 0, 0);
     closeSlotLayout->setSpacing(0);
     closeSlotLayout->addStretch();
-    // 分离按钮贴着窗口控制键的位置（最小化旁），进入功能页时才出现。
-    m_pluginDetachButton = new TitleBarIconButton(TitleBarIconButton::Glyph::Detach, themeManager, closeSlot);
-    m_pluginDetachButton->setObjectName(QStringLiteral("titleBackButton"));
-    m_pluginDetachButton->setToolTip(tr("Detach plugin view to a window"));
-    m_pluginDetachButton->setAccessibleName(tr("Detach window"));
-    m_pluginDetachButton->hide();
-    closeSlotLayout->addWidget(m_pluginDetachButton);
     auto *closeButton = new TitleBarIconButton(TitleBarIconButton::Glyph::Close, themeManager, closeSlot);
     closeButton->setObjectName(QStringLiteral("windowCloseButton"));
     closeButton->setToolTip(tr("Close"));
@@ -701,10 +668,7 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Sett
     windowAgent->setTitleBar(titleBar);
     windowAgent->setSystemButton(QWK::WindowAgentBase::Close, closeButton);
     windowAgent->setHitTestVisible(closeButton, true);
-    windowAgent->setHitTestVisible(m_pluginBackButton, true);
-    windowAgent->setHitTestVisible(m_pluginDetachButton, true);
     connect(closeButton, &QPushButton::clicked, this, &QWidget::close);
-    connect(m_pluginBackButton, &QPushButton::clicked, this, &MainWindow::openResults);
     layout->addWidget(titleBar);
     applyTaskbarVisibility();
 
@@ -719,7 +683,7 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Sett
     m_searchEdit = searchEdit;
     m_searchEdit->setPlaceholderText(tr("Search apps or commands"));
     connect(m_searchEdit, &CommandLineEdit::managementRequested, this, [this]() {
-        openPluginView(QStringLiteral("user"));
+        openApp(QStringLiteral("user"));
     });
     contentLayout->addWidget(m_searchEdit);
 
@@ -734,7 +698,6 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Sett
     m_pinnedLayout->setSpacing(6);
     contentLayout->addWidget(m_pinnedPanel);
 
-    m_stack = new QStackedWidget;
     m_resultsModel = new ResultListModel(this);
     m_resultsList = new QListView;
     m_resultsList->setModel(m_resultsModel);
@@ -767,26 +730,15 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Sett
             m_resultsModel->fetchNextBatch();
         }
     });
-    m_stack->addWidget(m_resultsList);
-    m_pluginPage = new QWidget;
-    auto *pluginPageLayout = new QVBoxLayout(m_pluginPage);
-    pluginPageLayout->setContentsMargins(0, 0, 0, 0);
-    pluginPageLayout->setSpacing(0);
-    m_pluginStack = new QStackedWidget;
-    pluginPageLayout->addWidget(m_pluginStack, 1);
-    m_stack->addWidget(m_pluginPage);
-    m_windowHost = new PluginWindowHost(m_pluginManager, m_pluginStack, this);
-    connect(m_pluginDetachButton, &QPushButton::clicked, this, [this]() {
-        if (!m_windowHost->detachEmbedded())
-            QMessageBox::warning(this, tr("Action failed"), tr("The plugin view could not be detached."));
-    });
-    connect(m_windowHost, &PluginWindowHost::embeddedOpened, this, &MainWindow::showEmbedded);
-    connect(m_windowHost, &PluginWindowHost::embeddedClosed, this, &MainWindow::showResults);
-    connect(m_windowHost, &PluginWindowHost::operationFailed, this, [this]() {
+    connect(m_pluginManager, &PluginManager::actionFinished, this, &MainWindow::applyExecutionResult);
+    // 应用窗口打开后启动器自动收起：功能不再挂在启动器页面里。
+    connect(m_desktop, &DesktopHost::appOpened, this, [this]() { hide(); });
+    // 应用窗口里的「启动器」按钮把总入口重新拉回前台。
+    connect(m_desktop, &DesktopHost::launcherRequested, this, &MainWindow::showAndActivate);
+    connect(m_desktop, &DesktopHost::operationFailed, this, [this]() {
         QMessageBox::warning(this, tr("Action failed"), tr("The application could not be closed. Save your changes and try again."));
     });
-    connect(m_pluginManager, &PluginManager::actionFinished, this, &MainWindow::applyExecutionResult);
-    contentLayout->addWidget(m_stack, 1);
+    contentLayout->addWidget(m_resultsList, 1);
 
     auto *debounce = new QTimer(this);
     m_searchDebounce = debounce;
@@ -796,8 +748,7 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Sett
     connect(debounce, &QTimer::timeout, this, &MainWindow::performSearch);
     connect(m_searchEdit->editor(), &QLineEdit::textChanged, m_pluginManager, &PluginManager::cancelQuery);
     connect(m_pluginManager, &PluginManager::queryFinished, this, [this](const PluginQueryResult &result) {
-        if (result.id != m_activeQueryId || m_searchEdit->text() != m_lastSearchText
-            || m_stack->currentWidget() != m_resultsList) return;
+        if (result.id != m_activeQueryId || m_searchEdit->text() != m_lastSearchText) return;
         const QVariantMap selected = currentItemData();
         setResults(result.items);
         // 按结果身份保留选择，异步更新不应把用户拉回第一项。
@@ -858,7 +809,7 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Sett
 
     connect(m_launcher, &AppLauncher::pinsChanged, this, &MainWindow::rebuildPinnedApps);
     auto refreshSearch = [this]() {
-        if (m_stack->currentWidget() == m_resultsList) performSearch();
+        performSearch();
     };
     connect(m_launcher, &AppLauncher::appsChanged, this, refreshSearch);
     connect(m_settings, &Settings::showAllAppsWhenSearchEmptyChanged, this, refreshSearch);
@@ -895,10 +846,7 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Sett
     performSearch();
 }
 
-MainWindow::~MainWindow()
-{
-    delete m_windowHost;
-}
+MainWindow::~MainWindow() = default;
 
 void MainWindow::showUpdateDialog(const ReleaseParser::Result &result, UpdateCheckGate::Mode mode)
 {
@@ -930,9 +878,8 @@ void MainWindow::showUpdateDialog(const ReleaseParser::Result &result, UpdateChe
 
 void MainWindow::requestHide()
 {
-    m_windowHost->prepareToHide([guard = QPointer<MainWindow>(this)](bool accepted) {
-        if (guard && accepted) guard->hide();
-    });
+    // 应用已经是独立窗口，隐藏启动器不再影响它们，也不需要向它们做离开检查。
+    hide();
 }
 
 void MainWindow::showAndActivate()
@@ -998,19 +945,16 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 void MainWindow::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
-    if (m_stack->currentWidget() == m_pluginPage) return;
-    if (!event->spontaneous() || m_stack->currentWidget() != m_resultsList
-        || !m_stack->isVisible() || m_resultsModel->rowCount() == 0) return;
+    if (!event->spontaneous() || !m_resultsList->isVisible() || m_resultsModel->rowCount() == 0) return;
 
     m_resultsMaximumWindowHeight = event->size().height();
-    m_stack->setFixedHeight(resultsHeightForWindow(event->size().height()));
+    m_resultsList->setFixedHeight(resultsHeightForWindow(event->size().height()));
 }
 
 void MainWindow::performSearch()
 {
     m_searchDebounce->stop();
     m_activeQueryId = 0;
-    const bool viewingPlugin = m_stack->currentWidget() == m_pluginPage;
 
     const QString text = m_searchEdit->text();
     m_lastSearchText = text;
@@ -1024,10 +968,14 @@ void MainWindow::performSearch()
     if (!m_currentCmd.isEmpty()) {
         m_commandMode = true;
         const IPlugin::LaunchMode mode = m_pluginManager->launchModeForCommand(m_currentCmd, args);
-        if (!viewingPlugin && mode == IPlugin::LaunchMode::FullView && args.trimmed().isEmpty()
+        // 能直接开窗的命令在敲完空格且开了自动进入时直接开独立窗口，不留在结果页。
+        if (mode == IPlugin::LaunchMode::FullView && args.trimmed().isEmpty()
             && text.contains(QLatin1Char(' '))
             && m_pluginManager->autoEnterForCommand(m_currentCmd)) {
-            openPluginView(m_currentCmd, args);
+            if (!openApp(m_currentCmd, args)) {
+                QMessageBox::warning(this, tr("Action failed"),
+                                     tr("The selected item could not be opened or executed."));
+            }
             return;
         }
         const PluginQueryResult reply = m_pluginManager->startQuery(m_currentCmd, args);
@@ -1086,21 +1034,13 @@ void MainWindow::performSearch()
 
     setResults(results);
     updateCommandBar();
-    const bool keepPluginOpen = viewingPlugin && m_commandMode && m_currentCmd == m_openPluginCmd;
-    if (!keepPluginOpen) {
-        openResults();
-    }
-    m_pinnedPanel->setVisible(m_launcher->hasPinnedApps()
-                              && text.isEmpty() && !m_commandMode && !keepPluginOpen);
+    m_pinnedPanel->setVisible(m_launcher->hasPinnedApps() && text.isEmpty() && !m_commandMode);
 }
 
 void MainWindow::launchCurrent()
 {
     // 回车和点击都必须与当前输入一致，且不能重置用户已选中的最新结果。
-    if (m_searchEdit->text() != m_lastSearchText) {
-        performSearch();
-        if (m_stack->currentWidget() != m_resultsList) return;
-    }
+    if (m_searchEdit->text() != m_lastSearchText) performSearch();
     if (m_commandMode) {
         QString command;
         QString args;
@@ -1112,7 +1052,8 @@ void MainWindow::launchCurrent()
             return;
         }
         const IPlugin::LaunchMode mode = m_pluginManager->launchModeForCommand(command, args);
-        if (mode != IPlugin::LaunchMode::List && openPluginView(command, args)) return;
+        // 有自己界面的功能直接开独立窗口，不再内嵌到启动器里。
+        if (mode != IPlugin::LaunchMode::List && openApp(command, args)) return;
         // 输入已刷新，直接执行当前选中结果，避免重查后意外跳回首项。
     }
 
@@ -1124,7 +1065,6 @@ void MainWindow::launchCurrent()
         if (query.isEmpty()) return;
         setResults(queryFiles(query));
         updateCommandBar();
-        openResults();
         return;
     }
     if (!action.isEmpty() && action.value(QStringLiteral("type")).toString() != QStringLiteral("none")) {
@@ -1155,13 +1095,7 @@ void MainWindow::launchPath(const QString &path)
 
 void MainWindow::handleEscape()
 {
-    // 插件视图优先返回结果页，避免 Esc 直接关掉整个窗口而丢失上下文。
-    if (m_stack->currentWidget() == m_pluginPage) {
-        openResults();
-        m_searchEdit->setFocus();
-        return;
-    }
-    // 结果页上先清空输入，再次 Esc 才隐藏窗口。
+    // 应用有自己的窗口，Esc 只在启动器内分层：先清空输入，再隐藏窗口。
     if (!m_searchEdit->text().isEmpty()) {
         m_searchEdit->setText(QString());
         return;
@@ -1172,7 +1106,7 @@ void MainWindow::handleEscape()
 void MainWindow::moveSelection(int delta)
 {
     if (m_searchEdit->text() != m_lastSearchText) performSearch();
-    if (m_stack->currentWidget() != m_resultsList || m_resultsModel->rowCount() == 0) return;
+    if (m_resultsModel->rowCount() == 0) return;
     int row = m_resultsList->currentIndex().row();
     if (row < 0) row = 0;
     if (delta > 0 && row >= m_resultsModel->rowCount() - 1 && m_resultsModel->hasMore()) {
@@ -1225,20 +1159,19 @@ void MainWindow::setResults(const QVariantList &results)
 void MainWindow::updateResultsLayout()
 {
     m_resultsLayoutPending = false;
-    if (m_stack->currentWidget() != m_resultsList) return;
 
-    // 先折叠结果区，得到不受结果数量和插件视图影响的稳定基础高度。
-    m_stack->hide();
-    m_stack->setFixedHeight(0);
-    m_stack->updateGeometry();
-    if (QWidget *content = m_stack->parentWidget()) content->updateGeometry();
+    // 先折叠结果区，得到不受结果数量影响的稳定基础高度。
+    m_resultsList->hide();
+    m_resultsList->setFixedHeight(0);
+    m_resultsList->updateGeometry();
+    if (QWidget *content = m_resultsList->parentWidget()) content->updateGeometry();
     layout()->activate();
     m_resultsBaseHeight = sizeHint().height();
 
     const int resultsHeight = resultsHeightForWindow(m_resultsMaximumWindowHeight);
     if (resultsHeight > 0) {
-        m_stack->setFixedHeight(resultsHeight);
-        m_stack->show();
+        m_resultsList->setFixedHeight(resultsHeight);
+        m_resultsList->show();
     }
 
     layout()->activate();
@@ -1313,95 +1246,41 @@ void MainWindow::rebuildPinnedApps()
         m_pinnedLayout->addWidget(button);
     }
     m_pinnedLayout->addStretch();
-    const bool showPins = m_launcher->hasPinnedApps()
-        && m_searchEdit->text().isEmpty() && !m_commandMode && m_openPluginCmd.isEmpty();
+    const bool showPins = m_launcher->hasPinnedApps() && m_searchEdit->text().isEmpty() && !m_commandMode;
     m_pinnedPanel->setVisible(showPins);
     scheduleResultsLayout();
 }
 
-bool MainWindow::openPluginView(const QString &command)
+bool MainWindow::openApp(const QString &command)
 {
-    return openPluginView(command, QString());
+    return openApp(command, QString());
 }
 
-bool MainWindow::openPluginView(const QString &command, const QString &args)
+bool MainWindow::openApp(const QString &command, const QString &args)
 {
-    return m_windowHost->open(m_pluginManager->invocation(command, args));
-}
-
-void MainWindow::showEmbedded(const QString &command)
-{
-    m_searchDebounce->stop();
-    m_activeQueryId = 0;
-    m_pluginManager->cancelQuery();
-    m_stack->setCurrentWidget(m_pluginPage);
-    // 插件模式由插件视图占用可用空间，不继承结果列表的固定高度。
-    m_stack->setVisible(true);
-    m_stack->setMinimumHeight(0);
-    m_stack->setMaximumHeight(QWIDGETSIZE_MAX);
-    m_searchEdit->hide();
-    m_commandLabel->hide();
-    m_pinnedPanel->hide();
-    m_pluginBackButton->show();
-    const PluginCommand *descriptor = m_pluginManager->commandDescriptor(command);
-    m_pluginDetachButton->setVisible(descriptor && descriptor->supportsDetach);
-    if (height() != DefaultWindowHeight) resize(width(), DefaultWindowHeight);
-    m_openPluginCmd = command;
-    for (QShortcut *shortcut : m_resultShortcuts) shortcut->setEnabled(false);
+    return m_desktop->open(m_pluginManager->invocation(command, args));
 }
 
 void MainWindow::activateCommand(const QString &command)
 {
     if (!m_pluginManager->isEnabled(command)) return;
     const PluginCommand *descriptor = m_pluginManager->commandDescriptor(command);
-    if (descriptor->directActivation || descriptor->presentation != PluginPresentation::Embedded) {
+    // 快捷键直达：能直接打开界面的命令不起启动器，直接开它自己的窗口。
+    if (descriptor->directActivation || descriptor->presentation == PluginPresentation::Overlay) {
         applyExecutionResult(m_pluginManager->invocation(command, {}, PluginInvocation::Source::Hotkey),
                              m_pluginManager->invoke(command, {}, PluginInvocation::Source::Hotkey));
         return;
     }
-    showAndActivate();
-    if (m_pluginManager->supportsAutoEnter(command)
-        && m_pluginManager->launchModeForCommand(command, QString()) == IPlugin::LaunchMode::FullView) {
-        m_windowHost->open(m_pluginManager->invocation(command, {}, PluginInvocation::Source::Hotkey));
+    if (m_pluginManager->launchModeForCommand(command, QString()) != IPlugin::LaunchMode::List) {
+        if (!openApp(command)) {
+            QMessageBox::warning(this, tr("Action failed"),
+                                 tr("The selected item could not be opened or executed."));
+        }
         return;
     }
+    showAndActivate();
     m_searchEdit->setText(command + QStringLiteral(" "));
     performSearch();
-}
-
-void MainWindow::openResults()
-{
-    if (m_windowHost->embeddedCommand().isEmpty()) showResults();
-    else m_windowHost->closeEmbedded(PluginLeaveReason::Navigate);
-}
-
-void MainWindow::showResults()
-{
-    const bool wasPluginPage = m_stack->currentWidget() == m_pluginPage;
-    m_stack->setCurrentWidget(m_resultsList);
-    // 切换页后先清除插件尺寸提示，下一事件循环统一恢复结果布局。
-    m_stack->hide();
-    m_stack->setFixedHeight(0);
-    m_stack->updateGeometry();
-    m_openPluginCmd.clear();
-    m_pluginBackButton->hide();
-    m_pluginDetachButton->hide();
-    for (QShortcut *shortcut : m_resultShortcuts) shortcut->setEnabled(true);
-    m_searchEdit->show();
-    if (wasPluginPage) {
-        m_searchEdit->setText(QString());
-        m_searchDebounce->stop();
-        m_lastSearchText.clear();
-        m_activeQueryId = 0;
-        m_pluginManager->cancelQuery();
-        m_commandMode = false;
-        m_currentCmd.clear();
-        setResults(m_settings->showAllAppsWhenSearchEmpty() ? m_launcher->search(QString()) : QVariantList());
-    }
-    updateCommandBar();
-    m_pinnedPanel->setVisible(m_launcher->hasPinnedApps()
-                              && m_searchEdit->text().isEmpty() && !m_commandMode);
-    scheduleResultsLayout();
 }
 
 void MainWindow::applyExecutionResult(const PluginInvocation &call, const PluginExecutionResult &result)
@@ -1417,19 +1296,15 @@ void MainWindow::applyExecutionResult(const PluginInvocation &call, const Plugin
         const PluginCommand *command = m_pluginManager->commandDescriptor(call.keyword);
         if (command && command->presentation == PluginPresentation::Overlay) {
             // 截屏覆盖层必须先把启动器藏起来，否则画面里会带上 TypeGo 自己。
-            // 隐藏同样走离开检查，内嵌应用有未保存内容时不会强行关闭。
-            QPointer<MainWindow> guard(this);
-            m_windowHost->prepareToHide([guard, call](bool accepted) {
-                if (!guard || !accepted) return;
-                guard->hide();
-                if (!guard->m_windowHost->open(call)) {
-                    QMessageBox::warning(guard, tr("Action failed"),
-                        tr("The selected item could not be opened or executed."));
-                }
-            });
+            // 已经打开的应用窗口由截图会话自己隐藏并恢复，不需要在这里关掉它们。
+            hide();
+            if (!m_desktop->open(call)) {
+                QMessageBox::warning(this, tr("Action failed"),
+                    tr("The selected item could not be opened or executed."));
+            }
             return;
         }
-        if (!m_windowHost->open(call)) {
+        if (!m_desktop->open(call)) {
             QMessageBox::warning(this, tr("Action failed"), tr("The selected item could not be opened or executed."));
         }
     }

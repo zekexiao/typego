@@ -81,9 +81,26 @@ QString Settings::pluginHotkey(const QString &name) const
 {
     // 截图对标 PixPin 使用 F1 作为开箱即用的默认快捷键；用户清空后保持为空。
     const QString key = QStringLiteral("pluginHotkeys/") + name;
-    if (!m_settings.contains(key) && name == QLatin1String("shot"))
-        return QStringLiteral("F1");
+    if (!m_settings.contains(key)) {
+        // 独立应用升级后直接可用：内置功能带默认全局快捷键，与主入口并列。
+        if (name == QLatin1String("shot")) return QStringLiteral("F1");
+        const QString preset = defaultPluginHotkey(name);
+        if (!preset.isEmpty()) return preset;
+    }
     return m_settings.value(key).toString();
+}
+
+QString Settings::defaultPluginHotkey(const QString &name)
+{
+    // 功能开箱即可快捷键直达，不用先进启动器。
+    static const QHash<QString, QString> presets{
+        {QStringLiteral("todo"), QStringLiteral("Alt+Shift+D")},
+        {QStringLiteral("json"), QStringLiteral("Alt+Shift+J")},
+        {QStringLiteral("shell"), QStringLiteral("Alt+Shift+S")},
+        {QStringLiteral("history"), QStringLiteral("Alt+Shift+V")},
+        {QStringLiteral("shot-history"), QStringLiteral("Alt+Shift+H")},
+    };
+    return presets.value(name);
 }
 
 void Settings::setPluginHotkey(const QString &name, const QString &shortcut)
@@ -91,6 +108,23 @@ void Settings::setPluginHotkey(const QString &name, const QString &shortcut)
     if (pluginHotkey(name) == shortcut) return;
     m_settings.setValue("pluginHotkeys/" + name, shortcut);
     emit pluginHotkeyChanged(name);
+}
+
+QRect Settings::appWindowGeometry(const QString &name) const
+{
+    const QString key = QStringLiteral("appWindows/") + name + QStringLiteral("/geometry");
+    return m_settings.value(key).toRect();
+}
+
+bool Settings::hasAppWindowGeometry(const QString &name) const
+{
+    return m_settings.contains(QStringLiteral("appWindows/") + name + QStringLiteral("/geometry"));
+}
+
+void Settings::setAppWindowGeometry(const QString &name, const QRect &geometry)
+{
+    if (!geometry.isValid()) return;
+    m_settings.setValue(QStringLiteral("appWindows/") + name + QStringLiteral("/geometry"), geometry);
 }
 
 bool Settings::pluginAutoEnter() const

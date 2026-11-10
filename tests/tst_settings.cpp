@@ -55,7 +55,10 @@ void TstSettings::defaultsMatchCurrentBehavior()
     QVERIFY(!s.customScanDirsRecursive());
     QVERIFY(s.customScanDirs().isEmpty());
     QVERIFY(s.uiFontFamily().isEmpty());
+    // 没有预设的功能默认不带快捷键，避免升级后抢键；内置应用的热键预设单独验证。
     QVERIFY(s.pluginHotkey(QStringLiteral("calc")).isEmpty());
+    QCOMPARE(s.pluginHotkey(QStringLiteral("todo")), QStringLiteral("Alt+Shift+D"));
+    QCOMPARE(s.pluginHotkey(QStringLiteral("shot")), QStringLiteral("F1"));
     // 浮动图标默认位置是 -1,-1，由界面层解释为「未拖动过」。
     QCOMPARE(s.floatIconPos(), QPoint(-1, -1));
 }

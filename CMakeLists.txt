@@ -87,6 +87,7 @@ add_library(typego_core STATIC
     src/utils/UpdateCheckGate.cpp
     src/utils/Version.cpp
     src/ThemeManager.cpp
+    src/TitleBarButton.cpp
 )
 target_include_directories(typego_core PUBLIC "${CMAKE_SOURCE_DIR}/src")
 target_compile_options(typego_core PRIVATE
@@ -109,6 +110,7 @@ qt_add_executable(TypeGo
     src/main.cpp
     src/UiSnapshots.cpp
     src/plugins/IntegratedFeatures.cpp
+    src/DesktopHost.cpp
     src/MainWindow.cpp
     src/SettingsView.cpp
     src/LicensesWidget.cpp
@@ -118,7 +120,6 @@ qt_add_executable(TypeGo
     src/PluginSettingsDialog.cpp
     src/plugins/AppPlugin.cpp
     src/plugins/BuiltinPlugins.cpp
-    src/plugins/PluginWindowHost.cpp
     src/plugins/DirectoryPlugin.cpp
     src/plugins/SettingsPlugin.cpp
     src/plugins/FilePlugin.cpp

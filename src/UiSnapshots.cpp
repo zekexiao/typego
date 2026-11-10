@@ -1,5 +1,6 @@
 #include "UiSnapshots.h"
 #include "AppLauncher.h"
+#include "DesktopHost.h"
 #include "GlobalHotkey.h"
 #include "LicensesWidget.h"
 #include "MainWindow.h"
@@ -28,7 +29,6 @@
 #include "../plugins/todo/TodoWindow.h"
 #include "../plugins/todo/TodoCalendar.h"
 #include "../plugins/todo/TodoPopups.h"
-#include "plugins/PluginWindowHost.h"
 
 #include <QApplication>
 #include <QBuffer>
@@ -139,9 +139,11 @@ public:
             // 仅注册描述，不启动后台服务；剪贴板历史使用下面的静态结果夹具。
             registerIntegratedFeatures(plugins, {data, data + QStringLiteral("/cache"), data + QStringLiteral("/temp")},
                                        &palette);
+            // 独立应用宿主与启动器共享同一套插件实例，截图只构造不启动后台服务。
+            DesktopHost desktop(&plugins, &settings, &palette);
             if (wants(QStringLiteral("main")))
             {
-                MainWindow window(&launcher, &plugins, &settings, &updater, &palette);
+                MainWindow window(&launcher, &plugins, &desktop, &settings, &updater, &palette);
                 window.setProperty("skipWindowMaterial", true);
                 if (!capture(window, QStringLiteral("launcher"))) return false;
                 window.m_searchEdit->setText(QStringLiteral("calc 128 * 1.08"));
@@ -165,7 +167,7 @@ public:
                 window.setResults(history);
                 window.m_commandMode = true;
                 window.m_currentCmd = QStringLiteral("clip");
-                window.showResults();
+                window.updateCommandBar();
                 if (!capture(window, QStringLiteral("clipboard-history"))) return false;
                 {
                     QSignalBlocker block(window.m_searchEdit->editor());
@@ -179,7 +181,7 @@ public:
                 }
                 window.setResults(history);
                 window.m_currentCmd = QStringLiteral("shot-history");
-                window.showResults();
+                window.updateCommandBar();
                 if (!capture(window, QStringLiteral("screenshot-history"))) return false;
                 const QString directory = data + QStringLiteral("/Example");
                 QDir().mkpath(directory + QStringLiteral("/Documents"));
@@ -193,29 +195,33 @@ public:
             }
             if (wants(QStringLiteral("tools")))
             {
-                MainWindow window(&launcher, &plugins, &settings, &updater, &palette);
-                window.setProperty("skipWindowMaterial", true);
-                if (!window.openPluginView(QStringLiteral("convert"), QStringLiteral("10 km"))) {
-                    m_error = QStringLiteral("Cannot open converter view");
+                // 独立应用窗口：无边框标题栏 + 应用界面（转换器）。
+                if (!desktop.open(QStringLiteral("convert"), QStringLiteral("10 km"))) {
+                    m_error = QStringLiteral("Cannot open converter window");
                     return false;
                 }
-                if (!capture(window, QStringLiteral("converter"), {960, 560})) return false;
+                if (QWidget *window = desktop.windowFor(QStringLiteral("convert"))) {
+                    if (!capture(*window, QStringLiteral("app-window"), {960, 560})) return false;
+                } else { m_error = QStringLiteral("Converter app window missing"); return false; }
+                desktop.requestClose(QStringLiteral("convert"), PluginLeaveReason::Hide);
             }
             if (wants(QStringLiteral("settings")))
             {
-                MainWindow window(&launcher, &plugins, &settings, &updater, &palette);
+                MainWindow window(&launcher, &plugins, &desktop, &settings, &updater, &palette);
                 window.setProperty("skipWindowMaterial", true);
                 const QStringList sections{QStringLiteral("set"), QStringLiteral("plugin"),
                     QStringLiteral("scan"), QStringLiteral("user"), QStringLiteral("about")};
                 for (const auto &section : sections) {
-                    if (!window.openPluginView(section)) {
-                        m_error = QStringLiteral("Cannot open settings section: ") + section;
+                    if (!desktop.open(section)) {
+                        m_error = QStringLiteral("Cannot open settings window: ") + section;
                         return false;
                     }
-                    window.resize(960, 560);
-                    window.show();
+                    QWidget *appWindow = desktop.windowFor(section);
+                    if (!appWindow) { m_error = QStringLiteral("Settings app window missing"); return false; }
+                    appWindow->resize(960, 560);
+                    appWindow->show();
                     settle();
-                    auto *view = window.findChild<SettingsView *>();
+                    auto *view = appWindow->findChild<SettingsView *>();
                     if (!view) { m_error = QStringLiteral("Settings view missing"); return false; }
                     QScrollArea *active = nullptr;
                     for (auto *scroll : view->findChildren<QScrollArea *>())
@@ -226,12 +232,13 @@ public:
                     settle();
                     int part = 1;
                     for (;;) {
-                        if (!capture(window, QStringLiteral("settings-%1-%2").arg(section).arg(part++))) return false;
+                        if (!capture(*appWindow, QStringLiteral("settings-%1-%2").arg(section).arg(part++))) return false;
                         if (bar->value() >= bar->maximum()) break;
                         const int next = qMin(bar->maximum(), bar->value() + qMax(1, active->viewport()->height() - 48));
                         bar->setValue(next);
                         settle();
                     }
+                    desktop.requestClose(section, PluginLeaveReason::Hide);
                 }
             }
             if (wants(QStringLiteral("settings")))
@@ -328,26 +335,15 @@ public:
             }
             if (wants(QStringLiteral("tools")))
             {
-                // 分离窗口：自绘标题栏（嵌回 + 最小化 + 关闭）浅深对照。
-                MainWindow window(&launcher, &plugins, &settings, &updater, &palette);
-                window.setProperty("skipWindowMaterial", true);
-                if (!window.openPluginView(QStringLiteral("todo"))) {
-                    m_error = QStringLiteral("Cannot open todo view");
+                // 待办独立应用窗口：验证应用标题欄（启动器入口 + 关闭）与列表内容。
+                if (!desktop.open(QStringLiteral("todo"))) {
+                    m_error = QStringLiteral("Cannot open todo window");
                     return false;
                 }
-                if (!window.m_windowHost->detachEmbedded()) {
-                    m_error = QStringLiteral("Cannot detach todo view");
-                    return false;
-                }
-                bool detachedCaptured = false;
-                for (QWidget *top : QApplication::topLevelWidgets()) {
-                    if (top->objectName() == QStringLiteral("pluginDetachedWindow")) {
-                        if (!capture(*top, QStringLiteral("todo-detached"), {960, 640})) return false;
-                        detachedCaptured = true;
-                        top->close();
-                    }
-                }
-                if (!detachedCaptured) { m_error = QStringLiteral("Detached todo window missing"); return false; }
+                if (QWidget *window = desktop.windowFor(QStringLiteral("todo"))) {
+                    if (!capture(*window, QStringLiteral("todo-window"), {960, 640})) return false;
+                } else { m_error = QStringLiteral("Todo app window missing"); return false; }
+                desktop.requestClose(QStringLiteral("todo"), PluginLeaveReason::Hide);
             }
             if (wants(QStringLiteral("tools")))
             {

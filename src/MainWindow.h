@@ -16,6 +16,7 @@
 #include "utils/UpdateCheckGate.h"
 
 class AppLauncher;
+class DesktopHost;
 class PluginManager;
 class Settings;
 class ThemeManager;
@@ -26,13 +27,11 @@ class QLineEdit;
 class QListView;
 class QPushButton;
 class ResultListModel;
-class QStackedWidget;
 class QHBoxLayout;
 class QProgressDialog;
 class QResizeEvent;
 class QTimer;
 class QShortcut;
-class PluginWindowHost;
 
 // 自绘圆形管理入口，确保悬浮背景不受按钮样式影响。
 class ManagementIcon final : public QWidget {
@@ -108,6 +107,7 @@ class MainWindow : public QWidget {
 public:
     MainWindow(AppLauncher *launcher,
                PluginManager *pluginManager,
+               DesktopHost *desktop,
                Settings *settings,
                Updater *updater,
                ThemeManager *themeManager,
@@ -115,8 +115,9 @@ public:
     ~MainWindow() override;
 
 public slots:
-    bool openPluginView(const QString &command);
-    bool openPluginView(const QString &command, const QString &args);
+    // 打开某个功能应用的独立窗口（应用与启动器平级，不再是内嵌页）。
+    bool openApp(const QString &command);
+    bool openApp(const QString &command, const QString &args);
     void activateCommand(const QString &command);
     void showAndActivate();
     void requestHide();
@@ -134,7 +135,7 @@ private slots:
 
 private:
     friend class UiSnapshotRunner;
-    // Esc 分层退出：插件视图回到结果页 -> 清空输入 -> 隐藏窗口。
+    // Esc 分层退出：清空输入 -> 隐藏窗口。应用有自己的窗口，不再需要退层导航。
     void handleEscape();
 
     QString searchUrl(const QString &query) const;
@@ -142,9 +143,6 @@ private:
     void setResults(const QVariantList &results);
     QVariantMap currentItemData() const;
     void rebuildPinnedApps();
-    void openResults();
-    void showResults();
-    void showEmbedded(const QString &command);
     void applyExecutionResult(const PluginInvocation &invocation, const PluginExecutionResult &result);
     void updateCommandBar();
     void updateResultsLayout();
@@ -158,6 +156,7 @@ private:
 
     AppLauncher *m_launcher;
     PluginManager *m_pluginManager;
+    DesktopHost *m_desktop;
     Settings *m_settings;
     Updater *m_updater;
     ThemeManager *m_themeManager;
@@ -169,14 +168,7 @@ private:
     QHBoxLayout *m_pinnedLayout;
     QListView *m_resultsList;
     ResultListModel *m_resultsModel;
-    QStackedWidget *m_stack;
-    QWidget *m_pluginPage;
-    QStackedWidget *m_pluginStack;
-    PluginWindowHost *m_windowHost = nullptr;
     QList<QShortcut *> m_resultShortcuts;
-    QPushButton *m_pluginBackButton;
-    QPushButton *m_pluginDetachButton;
-    QWidget *m_titleBackSlot = nullptr;
     QProgressDialog *m_downloadDialog = nullptr;
     QPointer<UpdateDialog> m_updateDialog;
     // 已经提示过的版本：自动检查不再重复打扰，手动检查仍然会再次展示。
@@ -188,7 +180,6 @@ private:
     QVariantList m_results;
     bool m_commandMode = false;
     QString m_currentCmd;
-    QString m_openPluginCmd;
     int m_resultsMaximumWindowHeight = 560;
     int m_resultsBaseHeight = 0;
     bool m_resultsLayoutPending = false;

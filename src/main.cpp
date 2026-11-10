@@ -28,6 +28,7 @@
 #endif
 
 #include "AppLauncher.h"
+#include "DesktopHost.h"
 #include "GlobalHotkey.h"
 #include "Logger.h"
 #include "MainWindow.h"
@@ -172,7 +173,10 @@ int main(int argc, char *argv[])
         pluginManager.startBackgroundPlugin(id);
     });
 
-    MainWindow window(&launcher, &pluginManager, &settings, &updater, &themeManager);
+    // 独立应用宿主：每个功能都开自己的窗口，与启动器平级。
+    DesktopHost desktop(&pluginManager, &settings, &themeManager);
+
+    MainWindow window(&launcher, &pluginManager, &desktop, &settings, &updater, &themeManager);
     QObject::connect(&launcher, &AppLauncher::pinStorageError, &window, [&window](const QString &message) {
         QMessageBox::warning(&window, QCoreApplication::translate("Main", "Pinned apps not saved"), message);
     });
@@ -214,8 +218,17 @@ int main(int argc, char *argv[])
     updateFloatVisible();
 
     QObject::connect(&app, &SingleApplication::instanceStarted, &window, &MainWindow::showAndActivate);
+    // --app=<命令> 直接从命令行或快捷方式开对应应用窗口，不再先经过启动器。
+    auto startRequestedApp = [&]() {
+        for (const QString &arg : QCoreApplication::arguments()) {
+            if (!arg.startsWith(QStringLiteral("--app="))) continue;
+            const QString command = arg.mid(6).trimmed();
+            if (!command.isEmpty() && window.openApp(command)) return true;
+        }
+        return false;
+    };
     if (!startInBackground) {
-        window.showAndActivate();
+        if (!startRequestedApp()) window.showAndActivate();
     }
 
     QObject::connect(&hotkey, &GlobalHotkey::activated, &window, [&]() {
@@ -263,8 +276,7 @@ int main(int argc, char *argv[])
 
     QObject::connect(showAction, &QAction::triggered, &window, &MainWindow::showAndActivate);
     QObject::connect(settingsAction, &QAction::triggered, &window, [&]() {
-        window.showAndActivate();
-        window.openPluginView(QStringLiteral("set"));
+        window.openApp(QStringLiteral("set"));
     });
     QObject::connect(pinFileAction, &QAction::triggered, &window, [&]() {
         const QString path = QFileDialog::getOpenFileName(&window, QCoreApplication::translate("Main", "Pin File"));
