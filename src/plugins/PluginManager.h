@@ -53,6 +53,12 @@ public:
     QWidget *viewForCommand(const QString &cmd, const QString &args);
     IPlugin::LaunchMode launchModeForCommand(const QString &cmd, const QString &args) const;
     QWidget *settingsWidgetForCommand(const QString &cmd);
+    // 该插件是否提供独立设置页。应用标题栏的设置入口与设置页的按钮共用这个判断。
+    bool hasSettings(const QString &pluginId) const;
+    // 应用设置窗口的唯一入口。宿主把实际开窗实现注入进来，
+    // 标题栏齿轮和设置页里的按钮就打开同一个窗口。
+    void setSettingsOpener(std::function<bool(const QString &pluginId)> opener);
+    bool openSettings(const QString &pluginId);
     bool autoEnterForCommand(const QString &cmd) const;
     // 显式请求运行实例才会调用工厂，禁用插件不会创建。
     IPlugin *plugin(const QString &cmd);
@@ -100,4 +106,6 @@ private:
     quint64 m_nextQuery = 0;
     PluginQueryRequest m_query;
     bool m_queryPending = false;
+    // 应用设置窗口的打开实现：由 DesktopHost 注入，无宿主时为空。
+    std::function<bool(const QString &)> m_settingsOpener;
 };

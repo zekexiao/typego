@@ -205,6 +205,31 @@ public:
                 } else { m_error = QStringLiteral("Converter app window missing"); return false; }
                 desktop.requestClose(QStringLiteral("convert"), PluginLeaveReason::Hide);
             }
+            if (wants(QStringLiteral("tools")))
+            {
+                // 带设置页的应用：标题栏出现齿轮按钮。shell 既开应用窗口又有设置页。
+                if (!desktop.open(QStringLiteral("shell"))) {
+                    m_error = QStringLiteral("Cannot open shell window");
+                    return false;
+                }
+                if (QWidget *window = desktop.windowFor(QStringLiteral("shell"))) {
+                    if (!capture(*window, QStringLiteral("app-window-settings-button"), {960, 560})) return false;
+                } else { m_error = QStringLiteral("Shell app window missing"); return false; }
+                // 应用自己的设置窗口：同一个入口与内容，不再用弹窗。
+                if (!desktop.openSettings(QStringLiteral("shell"))) {
+                    m_error = QStringLiteral("Cannot open shell settings window");
+                    return false;
+                }
+                bool capturedSettings = false;
+                for (QWidget *top : QApplication::topLevelWidgets()) {
+                    if (top->objectName() != QStringLiteral("appSettingsWindow")) continue;
+                    if (!capture(*top, QStringLiteral("app-settings-window"), {560, 440})) return false;
+                    capturedSettings = true;
+                    top->close();
+                }
+                if (!capturedSettings) { m_error = QStringLiteral("App settings window missing"); return false; }
+                desktop.requestClose(QStringLiteral("shell"), PluginLeaveReason::Hide);
+            }
             if (wants(QStringLiteral("settings")))
             {
                 MainWindow window(&launcher, &plugins, &desktop, &settings, &updater, &palette);

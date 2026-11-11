@@ -483,9 +483,9 @@ SettingsView::SettingsView(Settings *settings, PluginManager *pluginManager, Glo
             settingsButton->setObjectName(QStringLiteral("pluginSettingsButton"));
             settingsButton->setProperty("cmd", cmd);
             actionLayout->addWidget(settingsButton, 0, Qt::AlignTop);
-            const QString settingsCommand = descriptor->commands.first().keyword;
-            connect(settingsButton, &QPushButton::clicked, this, [this, cmd, settingsCommand]() {
-                openPluginSettings(cmd, settingsCommand);
+            // 按插件 ID 定位设置窗口：与标题栏齿轮一的一致。
+            connect(settingsButton, &QPushButton::clicked, this, [this, cmd]() {
+                openPluginSettings(cmd, QString());
             });
         }
         rowLayout->addWidget(actionColumn, 0, Qt::AlignTop);
@@ -802,9 +802,12 @@ SettingsView::SettingsView(Settings *settings, PluginManager *pluginManager, Glo
 
 void SettingsView::openPluginSettings(const QString &cmd, const QString &settingsCommand)
 {
-    QWidget *settingsWidget = m_pluginManager->settingsWidgetForCommand(settingsCommand);
+    Q_UNUSED(settingsCommand)
+    // 走宿主的统一入口：与「应用标题栏齿轮」打开的是同一个窗口。
+    if (m_pluginManager->openSettings(cmd)) return;
+    QWidget *settingsWidget = m_pluginManager->settingsWidgetForCommand(cmd);
     if (!settingsWidget) return;
-    // 弹窗自带磨砂底和无边框标题栏，与主窗口保持同一套视觉。
+    // 未安装宿主打开器（如单测）时退回弹窗。
     PluginSettingsDialog dialog(tr("%1 Settings").arg(cmd), settingsWidget, m_themeManager, this);
     dialog.adjustSize();
     dialog.exec();

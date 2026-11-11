@@ -179,21 +179,34 @@
 <context>
     <name>DesktopHost</name>
     <message>
-        <location filename="../src/DesktopHost.cpp" line="81"/>
+        <location filename="../src/DesktopHost.cpp" line="120"/>
         <source>Launcher</source>
         <translation>启动器</translation>
     </message>
     <message>
-        <location filename="../src/DesktopHost.cpp" line="84"/>
-        <location filename="../src/DesktopHost.cpp" line="85"/>
+        <location filename="../src/DesktopHost.cpp" line="123"/>
+        <location filename="../src/DesktopHost.cpp" line="124"/>
         <source>Go to the launcher</source>
         <translation>回到启动器</translation>
     </message>
     <message>
-        <location filename="../src/DesktopHost.cpp" line="89"/>
-        <location filename="../src/DesktopHost.cpp" line="90"/>
+        <location filename="../src/DesktopHost.cpp" line="134"/>
+        <location filename="../src/DesktopHost.cpp" line="135"/>
+        <source>Settings</source>
+        <translation>设置</translation>
+    </message>
+    <message>
+        <location filename="../src/DesktopHost.cpp" line="143"/>
+        <location filename="../src/DesktopHost.cpp" line="144"/>
+        <location filename="../src/DesktopHost.cpp" line="259"/>
+        <location filename="../src/DesktopHost.cpp" line="260"/>
         <source>Close</source>
         <translation>关闭</translation>
+    </message>
+    <message>
+        <location filename="../src/DesktopHost.cpp" line="484"/>
+        <source>%1 Settings</source>
+        <translation>%1 设置</translation>
     </message>
 </context>
 <context>
@@ -940,7 +953,7 @@ Open Settings from the tray icon to choose another shortcut.</source>
         <translation>全局插件快捷键</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="808"/>
+        <location filename="../src/SettingsView.cpp" line="811"/>
         <source>%1 Settings</source>
         <translation>%1 设置</translation>
     </message>
@@ -968,7 +981,7 @@ Open Settings from the tray icon to choose another shortcut.</source>
     <message>
         <location filename="../src/SettingsView.cpp" line="652"/>
         <location filename="../src/SettingsView.cpp" line="657"/>
-        <location filename="../src/UiSnapshots.cpp" line="248"/>
+        <location filename="../src/UiSnapshots.cpp" line="273"/>
         <source>Open Source Licenses</source>
         <translation>开源许可</translation>
     </message>

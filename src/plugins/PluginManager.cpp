@@ -256,6 +256,22 @@ QWidget *PluginManager::settingsWidgetForCommand(const QString &cmd)
     IPlugin *instance = plugin(cmd);
     return instance ? instance->settingsWidget() : nullptr;
 }
+
+bool PluginManager::hasSettings(const QString &pluginId) const
+{
+    const PluginDescriptor *descriptor = this->descriptor(pluginId);
+    return descriptor && descriptor->hasSettings;
+}
+
+void PluginManager::setSettingsOpener(std::function<bool(const QString &)> opener)
+{
+    m_settingsOpener = std::move(opener);
+}
+
+bool PluginManager::openSettings(const QString &pluginId)
+{
+    return m_settingsOpener && m_settingsOpener(pluginId);
+}
 bool PluginManager::autoEnterForCommand(const QString &cmd) const
 {
     const Route *r = route(cmd);

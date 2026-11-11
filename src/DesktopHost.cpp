@@ -14,13 +14,51 @@
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
+#include <QPainter>
 #include <QPushButton>
 #include <QScreen>
 #include <QVBoxLayout>
+
 #include <QWKWidgets/widgetwindowagent.h>
+
+#include <cmath>
+
 
 namespace {
 constexpr QSize DefaultAppWindowSize(960, 640);
+
+// 标题栏齿轮按钮：用意与 TitleBarIconButton 相同的自绘图标，
+// 但继承普通 QPushButton，才能让 QWindowKit 的标题栏给它分配几何。
+class GridButton final : public QPushButton {
+public:
+    explicit GridButton(QWidget *parent) : QPushButton(parent)
+    {
+        setFlat(true);
+        setFocusPolicy(Qt::TabFocus);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        QPushButton::paintEvent(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        QColor color = underMouse() || isDown() ? palette().color(QPalette::WindowText).darker(70)
+                                                : palette().color(QPalette::WindowText).lighter(130);
+        QPen pen(color, 1.5);
+        pen.setCapStyle(Qt::RoundCap);
+        painter.setPen(pen);
+        painter.setBrush(Qt::NoBrush);
+        const QPointF center = QRectF(rect()).center();
+        // 齿轮：圆环 + 4 条长齿。8 条细齿在 13px 下会糊成一团。
+        painter.drawEllipse(center, 2.6, 2.6);
+        for (int i = 0; i < 4; ++i) {
+            const qreal angle = i * (M_PI / 2.0) + M_PI / 4.0;
+            painter.drawLine(center + QPointF(std::cos(angle) * 3.0, std::sin(angle) * 3.0),
+                             center + QPointF(std::cos(angle) * 5.2, std::sin(angle) * 5.2));
+        }
+    }
+};
 
 // 主屏优先的屏幕列表，供窗口几何恢复做就近判断。
 QList<QRect> availableScreens()
@@ -40,7 +78,7 @@ QList<QRect> availableScreens()
 class DesktopHost::AppWindow final : public QWidget {
 public:
     AppWindow(DesktopHost *host, const PluginInvocation &invocation, const QString &title,
-              bool overlay, ThemeManager *themeManager, Settings *settings)
+              bool overlay, bool hasSettings, ThemeManager *themeManager, Settings *settings)
         : QWidget(nullptr)
         , m_host(host)
         , m_command(invocation.keyword)
@@ -77,6 +115,7 @@ public:
         titleLayout->addWidget(titleLabel);
         titleLayout->addStretch();
         // 标题栏文案用显式上下文：AppWindow 是内部类且没有 Q_OBJECT，tr() 会落到 QWidget 上。
+        // 顺序与 int、stretch 无关，按钮都插在 stretch 之后，对齐右边。
         auto *launcherButton = new QPushButton(
             QCoreApplication::translate("DesktopHost", "Launcher"), titleBar);
         launcherButton->setObjectName(QStringLiteral("titleEmbedButton"));
@@ -84,6 +123,21 @@ public:
         launcherButton->setToolTip(QCoreApplication::translate("DesktopHost", "Go to the launcher"));
         launcherButton->setAccessibleName(QCoreApplication::translate("DesktopHost", "Go to the launcher"));
         titleLayout->addWidget(launcherButton);
+        // 齿轮用普通 QPushButton（图标自绘），QWindowKit 的标题栏只对
+        // setHitTestVisible 注册过的子控件分配几何，自绘按钮在离屏平台拿不到位置。
+        if (hasSettings) {
+            // 用普通 QPushButton：QWindowKit 的标题栏只对 setHitTestVisible 注册过的
+            // 子控件分配几何，自绘 TitleBarIconButton 在离屏平台拿不到位置。
+            auto *settingsButton = new GridButton(titleBar);
+            settingsButton->setObjectName(QStringLiteral("titleSettingsButton"));
+            settingsButton->setCursor(Qt::PointingHandCursor);
+            settingsButton->setToolTip(QCoreApplication::translate("DesktopHost", "Settings"));
+            settingsButton->setAccessibleName(QCoreApplication::translate("DesktopHost", "Settings"));
+            settingsButton->setFixedSize(32, 32);
+            connect(settingsButton, &QPushButton::clicked, this, [this]() { m_host->openSettings(m_pluginId); });
+            titleLayout->addWidget(settingsButton);
+            m_settingsButton = settingsButton;
+        }
         auto *closeButton = new TitleBarIconButton(TitleBarIconButton::Glyph::Close, themeManager, titleBar);
         closeButton->setObjectName(QStringLiteral("windowCloseButton"));
         closeButton->setToolTip(QCoreApplication::translate("DesktopHost", "Close"));
@@ -105,6 +159,7 @@ public:
         agent->setHitTestVisible(closeButton, true);
         connect(closeButton, &QPushButton::clicked, this, [this]() { m_host->requestClose(m_pluginId); });
         connect(launcherButton, &QPushButton::clicked, this, [this]() { emit m_host->launcherRequested(); });
+        if (m_settingsButton) agent->setHitTestVisible(m_settingsButton, true);
     }
 
     // 插件界面挂在这里：普通应用是内容区，覆盖层直接是顶层窗口（插件要改窗口属性）。
@@ -128,6 +183,7 @@ public:
         } else {
             showFullScreen();
         }
+        // 标题栏自定义按钮在 QWindowKit 接管后可能保持隐藏，这里显式拉起来。
         raise();
         activateWindow();
     }
@@ -160,6 +216,88 @@ private:
     QVBoxLayout *m_contentLayout = nullptr;
     bool m_overlay = false;
     bool m_closing = false;
+    QPushButton *m_settingsButton = nullptr;
+};
+
+// 应用自己的设置窗口：带与应用相同的标题栏，内部直接放插件提供的设置页。
+// 设置项即时生效，所以没有「保存」按钮，只有关闭。
+class DesktopHost::SettingsWindow final : public QWidget {
+public:
+    SettingsWindow(DesktopHost *host, const QString &pluginId, const QString &title, QWidget *settings,
+                   ThemeManager *themeManager)
+        : QWidget(nullptr)
+        , m_host(host)
+        , m_pluginId(pluginId)
+    {
+        setObjectName(QStringLiteral("appSettingsWindow"));
+        setWindowTitle(title);
+        setWindowIcon(QIcon(QStringLiteral(":/assets/icon.png")));
+        setAttribute(Qt::WA_DontCreateNativeAncestors);
+        setProperty("useWindowMaterial", true);
+        resize(560, 440);
+        setMinimumSize(420, 320);
+
+        auto *layout = new QVBoxLayout(this);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(0);
+
+        auto *agent = new QWK::WidgetWindowAgent(this);
+        agent->setup(this);
+
+        auto *titleBar = new QWidget(this);
+        titleBar->setObjectName(QStringLiteral("windowTitleBar"));
+        titleBar->setFixedHeight(36);
+        auto *titleLayout = new QHBoxLayout(titleBar);
+        titleLayout->setContentsMargins(12, 0, 4, 0);
+        titleLayout->setSpacing(4);
+        auto *titleLabel = new QLabel(windowTitle(), titleBar);
+        titleLabel->setObjectName(QStringLiteral("windowTitle"));
+        titleLayout->addWidget(titleLabel);
+        titleLayout->addStretch();
+        auto *closeButton = new TitleBarIconButton(TitleBarIconButton::Glyph::Close, themeManager, titleBar);
+        closeButton->setObjectName(QStringLiteral("windowCloseButton"));
+        closeButton->setToolTip(QCoreApplication::translate("DesktopHost", "Close"));
+        closeButton->setAccessibleName(QCoreApplication::translate("DesktopHost", "Close"));
+        titleLayout->addWidget(closeButton);
+
+        auto *body = new QWidget(this);
+        auto *bodyLayout = new QVBoxLayout(body);
+        bodyLayout->setContentsMargins(16, 12, 16, 16);
+        bodyLayout->setSpacing(8);
+        bodyLayout->addWidget(settings);
+        bodyLayout->addStretch();
+
+        layout->addWidget(titleBar);
+        layout->addWidget(body, 1);
+
+        agent->setTitleBar(titleBar);
+        agent->setSystemButton(QWK::WindowAgentBase::Close, closeButton);
+        agent->setHitTestVisible(closeButton, true);
+        connect(closeButton, &QPushButton::clicked, this, &QWidget::close);
+    }
+
+    void showSettings()
+    {
+        show();
+        raise();
+        activateWindow();
+    }
+
+    QString pluginId() const { return m_pluginId; }
+
+protected:
+    // 设置窗口不参与应用的离开检查：关掉它不影响主界面里的未保存内容。
+    // 关闭后由 closeEvent 显式销毁，下次打开重新读取当前值。
+    void closeEvent(QCloseEvent *event) override
+    {
+        QWidget::closeEvent(event);
+        emit m_host->settingsClosed(m_pluginId);
+        deleteLater();
+    }
+
+private:
+    DesktopHost *m_host;
+    QString m_pluginId;
 };
 
 DesktopHost::DesktopHost(PluginManager *manager, Settings *settings, ThemeManager *themeManager,
@@ -175,10 +313,17 @@ DesktopHost::DesktopHost(PluginManager *manager, Settings *settings, ThemeManage
     connect(manager, &PluginManager::pluginCreated, this, [this](const QString &id, IPlugin *plugin) {
         connect(plugin, &IPlugin::viewCloseRequested, this, [this, id]() { requestClose(id); });
     });
+    // 设置页和标题栏齿轮共用同一个打开入口。
+    manager->setSettingsOpener([this](const QString &pluginId) { return openSettings(pluginId); });
 }
 
 DesktopHost::~DesktopHost()
 {
+    // 打开器捕获了 this，析构前必须解除，否则设置页会在已销毁的宿主上回调。
+    m_manager->setSettingsOpener({});
+    const auto settingsWindows = m_settingsWindows;
+    m_settingsWindows.clear();
+    for (const auto &window : settingsWindows) delete window.data();
     const auto windows = m_windows;
     m_windows.clear();
     for (const auto &window : windows) delete window.data();
@@ -215,7 +360,9 @@ DesktopHost::AppWindow *DesktopHost::createWindow(const PluginInvocation &invoca
     const PluginDescriptor *descriptor = m_manager->descriptor(invocation.pluginId);
     const QString title = descriptor ? descriptor->description : invocation.keyword;
     const bool overlay = command.presentation == PluginPresentation::Overlay;
-    auto *window = new AppWindow(this, invocation, title, overlay, m_themeManager, m_settings);
+    // 设置入口只对有设置页的应用出现，且覆盖层自己管焦点时不加标题栏。
+    const bool hasSettings = descriptor && descriptor->hasSettings && !overlay;
+    auto *window = new AppWindow(this, invocation, title, overlay, hasSettings, m_themeManager, m_settings);
     QWidget *view = plugin->createView(window->contentParent());
     if (!view) {
         delete window;
@@ -295,6 +442,10 @@ void DesktopHost::requestCloseAll(PluginLeaveReason reason, std::function<void(b
 
 void DesktopHost::discard(const QString &pluginId)
 {
+    if (SettingsWindow *settings = m_settingsWindows.take(pluginId).data()) {
+        settings->hide();
+        settings->deleteLater();
+    }
     AppWindow *window = m_windows.take(pluginId).data();
     if (!window) return;
     const QString command = window->command();
@@ -318,6 +469,26 @@ QWidget *DesktopHost::windowFor(const QString &key) const
     return m_windows.value(resolvePluginId(key)).data();
 }
 
+bool DesktopHost::openSettings(const QString &key)
+{
+    const QString pluginId = resolvePluginId(key);
+    const PluginDescriptor *descriptor = m_manager->descriptor(pluginId);
+    if (!m_manager->hasSettings(pluginId)) return false;
+    // 已经有设置窗口时只前置，不建第二个。
+    if (SettingsWindow *existing = m_settingsWindows.value(pluginId).data()) {
+        existing->showSettings();
+        return true;
+    }
+    QWidget *settings = m_manager->settingsWidgetForCommand(descriptor->commands.first().keyword);
+    if (!settings) return false;
+    const QString title = QCoreApplication::translate("DesktopHost", "%1 Settings")
+                              .arg(descriptor->description);
+    auto *window = new SettingsWindow(this, pluginId, title, settings, m_themeManager);
+    m_settingsWindows.insert(pluginId, window);
+    connect(window, &QObject::destroyed, this, [this, pluginId]() { m_settingsWindows.remove(pluginId); });
+    window->showSettings();
+    return true;
+}
 QString DesktopHost::resolvePluginId(const QString &key) const
 {
     // 命令关键字和插件 ID 都能定位窗口：设置页分节是同一应用的不同命令。

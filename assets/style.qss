@@ -131,7 +131,8 @@ QLabel#pageTitle {
 }
 
 /* 标题栏图标按钮（关闭/最小化）：图标自绘，这里只保留热区。 */
-QPushButton#titleBackButton {
+QPushButton#titleBackButton,
+QPushButton#titleSettingsButton {
     min-height: 0;
     padding: 0;
     background-color: transparent;
@@ -140,7 +141,8 @@ QPushButton#titleBackButton {
     border-radius: 8px;
 }
 
-QPushButton#titleBackButton:hover {
+QPushButton#titleBackButton:hover,
+QPushButton#titleSettingsButton:hover {
     background-color: @HOVER@;
     color: @TEXT@;
 }
@@ -613,12 +615,14 @@ QWidget#windowTitleBar QWidget#titleBackSlot {
     border: none;
 }
 
-QWidget#windowTitleBar QPushButton#titleBackButton:hover {
+QWidget#windowTitleBar QPushButton#titleBackButton:hover,
+QPushButton#titleSettingsButton:hover {
     background-color: @HOVER@;
     color: @TEXT@;
 }
 
-QWidget#windowTitleBar QPushButton#titleBackButton:pressed {
+QWidget#windowTitleBar QPushButton#titleBackButton:pressed,
+QWidget#windowTitleBar QPushButton#titleSettingsButton:pressed {
     background-color: @SURFACE_PRESSED@;
     color: @TEXT@;
 }

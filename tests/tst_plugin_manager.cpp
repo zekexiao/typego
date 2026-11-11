@@ -92,6 +92,7 @@ private slots:
     void metadataDoesNotCreatePlugins();
     void disabledPluginBlocksEveryEntry();
     void conflictingRegistrationIsAtomic();
+    void settingsSupportFollowsDescriptor();
 
 private:
     QTemporaryDir m_dir;
@@ -355,6 +356,28 @@ void TstPluginManager::conflictingRegistrationIsAtomic()
     QVERIFY(!manager.hasCommand(QStringLiteral("b")));
     QVERIFY(!manager.descriptor(QStringLiteral("two")));
     QCOMPARE(manager.pluginIds().size(), 1);
+}
+
+// 应用标题栏的设置入口与设置页的按钮共用同一个判断，
+// 不能因为少写一个 push button 就让已有设置页变成不可达。
+void TstPluginManager::settingsSupportFollowsDescriptor()
+{
+    PluginManager manager;
+    PluginDescriptor plain;
+    plain.id = QStringLiteral("plain");
+    plain.commands = {{QStringLiteral("open"), QStringLiteral("plain"), {}}};
+    auto factory = [](QObject *parent) { return new RecordingPlugin(QStringLiteral("plain"), parent); };
+    QVERIFY(manager.registerPlugin(plain, factory));
+    QVERIFY(!manager.hasSettings(QStringLiteral("plain")));
+
+    PluginDescriptor withSettings;
+    withSettings.id = QStringLiteral("configured");
+    withSettings.hasSettings = true;
+    withSettings.commands = {{QStringLiteral("open"), QStringLiteral("configured"), {}}};
+    QVERIFY(manager.registerPlugin(withSettings, factory));
+    QVERIFY(manager.hasSettings(QStringLiteral("configured")));
+    // 未知插件与禁用状态不应该谎报设置页存在。
+    QVERIFY(!manager.hasSettings(QStringLiteral("missing")));
 }
 
 QTEST_GUILESS_MAIN(TstPluginManager)

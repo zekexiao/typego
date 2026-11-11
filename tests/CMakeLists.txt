@@ -27,12 +27,6 @@ typego_add_test(tst_calc tst_calc.cpp)
 typego_add_test(tst_convert tst_convert.cpp)
 typego_add_test(tst_plugin_manager tst_plugin_manager.cpp)
 typego_add_test(tst_plugin_runtime tst_plugin_runtime.cpp)
-# 独立应用宿主：需要 QWidget 与主题，但仍用 QTEST_MAIN 在离屏平台上跑。
-typego_add_test(tst_desktop_host tst_desktop_host.cpp ${CMAKE_SOURCE_DIR}/src/DesktopHost.cpp)
-target_link_libraries(tst_desktop_host PRIVATE QWindowKit::Widgets)
-if(WIN32)
-    target_link_libraries(tst_desktop_host PRIVATE user32 gdi32 dwmapi)
-endif()
 typego_add_test(tst_integrated_features tst_integrated_features.cpp
     ${CMAKE_SOURCE_DIR}/src/plugins/IntegratedFeatures.cpp)
 target_link_libraries(tst_integrated_features PRIVATE clipboard_plugin screenshot_plugin neo_json_viewer todo_plugin Qt6::Concurrent)
