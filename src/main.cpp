@@ -28,7 +28,7 @@
 #endif
 
 #include "AppLauncher.h"
-#include "DesktopHost.h"
+#include "AppHost.h"
 #include "GlobalHotkey.h"
 #include "Logger.h"
 #include "MainWindow.h"
@@ -173,10 +173,10 @@ int main(int argc, char *argv[])
         pluginManager.startBackgroundPlugin(id);
     });
 
-    // 独立应用宿主：每个功能都开自己的窗口，与启动器平级。
-    DesktopHost desktop(&pluginManager, &settings, &themeManager);
+    // 启动器承载宿主：所有功能界面都挂在启动器窗口内，不再各自开顶层窗口。
+    AppHost host(&pluginManager);
 
-    MainWindow window(&launcher, &pluginManager, &desktop, &settings, &updater, &themeManager);
+    MainWindow window(&launcher, &pluginManager, &host, &settings, &updater, &themeManager);
     QObject::connect(&launcher, &AppLauncher::pinStorageError, &window, [&window](const QString &message) {
         QMessageBox::warning(&window, QCoreApplication::translate("Main", "Pinned apps not saved"), message);
     });

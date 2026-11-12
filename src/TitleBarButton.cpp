@@ -3,6 +3,7 @@
 #include "ThemeManager.h"
 
 #include <QPainter>
+#include <QPainterPath>
 
 TitleBarIconButton::TitleBarIconButton(Glyph glyph, ThemeManager *themeManager, QWidget *parent)
     : QPushButton(parent)
@@ -53,5 +54,14 @@ void TitleBarIconButton::paintEvent(QPaintEvent *event)
     case Glyph::Minimize:
         painter.drawLine(QPointF(center.x() - r, center.y()), QPointF(center.x() + r, center.y()));
         break;
+    case Glyph::Back: {
+        // 左向折角：两段直线构成箭头，线宽与关闭键一致。
+        QPainterPath chevron;
+        chevron.moveTo(center.x() + 2.0, center.y() - r);
+        chevron.lineTo(center.x() - 3.0, center.y());
+        chevron.lineTo(center.x() + 2.0, center.y() + r);
+        painter.drawPath(chevron);
+        break;
+    }
     }
 }

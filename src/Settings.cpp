@@ -110,23 +110,6 @@ void Settings::setPluginHotkey(const QString &name, const QString &shortcut)
     emit pluginHotkeyChanged(name);
 }
 
-QRect Settings::appWindowGeometry(const QString &name) const
-{
-    const QString key = QStringLiteral("appWindows/") + name + QStringLiteral("/geometry");
-    return m_settings.value(key).toRect();
-}
-
-bool Settings::hasAppWindowGeometry(const QString &name) const
-{
-    return m_settings.contains(QStringLiteral("appWindows/") + name + QStringLiteral("/geometry"));
-}
-
-void Settings::setAppWindowGeometry(const QString &name, const QRect &geometry)
-{
-    if (!geometry.isValid()) return;
-    m_settings.setValue(QStringLiteral("appWindows/") + name + QStringLiteral("/geometry"), geometry);
-}
-
 bool Settings::pluginAutoEnter() const
 {
     return m_settings.value("pluginAutoEnter", false).toBool();

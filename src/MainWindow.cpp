@@ -1,7 +1,7 @@
 #include "MainWindow.h"
 
 #include "AppLauncher.h"
-#include "DesktopHost.h"
+#include "AppHost.h"
 #include "Settings.h"
 #include "ThemeManager.h"
 #include "UpdateDialog.h"
@@ -23,7 +23,6 @@
 #include <QDir>
 #include <QEnterEvent>
 #include <QEvent>
-#include <QFile>
 #include <QFileInfo>
 #include <QFontInfo>
 #include <QFontMetrics>
@@ -48,6 +47,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QShortcut>
+#include <QStackedWidget>
 #include <QStandardPaths>
 #include <QScopeGuard>
 #include <QStyle>
@@ -56,6 +56,8 @@
 #include <QUrl>
 #include <QtConcurrent>
 
+#include <cmath>
+
 #ifdef Q_OS_WIN
 #include <windows.h>
 #include <shlobj.h>
@@ -63,7 +65,11 @@
 
 namespace {
 constexpr int DefaultWindowHeight = 500;
+constexpr int DefaultWindowWidth = 960;
+// 启动器最小宽度：窄于此值时结果列表和设置侧栏会挤在一起。
+constexpr int MinimumWindowWidth = 880;
 constexpr int ResultsExtraHeight = 8;
+
 constexpr int InitialVisibleResults = 80;
 constexpr int ResultsFetchBatchSize = 120;
 constexpr int MaxConcurrentIconLoads = 4;
@@ -80,6 +86,41 @@ constexpr int ResultTitleSubtitleGap = 2;
 enum ResultRoles {
     TitleRole = Qt::UserRole + 1,
     SubtitleRole = Qt::UserRole + 2,
+};
+
+// 标题栏齿轮按钮：功能自己的设置入口。
+// 继承普通 QPushButton 而不是 TitleBarIconButton，QWindowKit 的标题栏
+// 只对注册过的控件分配几何，自绘按钮在离屏平台拿不到位置。
+class GearButton final : public QPushButton {
+public:
+    explicit GearButton(QWidget *parent) : QPushButton(parent)
+    {
+        setFlat(true);
+        setFocusPolicy(Qt::TabFocus);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        QPushButton::paintEvent(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const QColor color = underMouse() || isDown()
+            ? palette().color(QPalette::WindowText).darker(70)
+            : palette().color(QPalette::WindowText).lighter(130);
+        QPen pen(color, 1.5);
+        pen.setCapStyle(Qt::RoundCap);
+        painter.setPen(pen);
+        painter.setBrush(Qt::NoBrush);
+        const QPointF center = QRectF(rect()).center();
+        // 齿轮：圆环 + 4 条短齿，齿向取正交方向。斜齿在小尺寸下会看成叉号。
+        painter.drawEllipse(center, 2.6, 2.6);
+        for (int i = 0; i < 4; ++i) {
+            const qreal angle = i * (M_PI / 2.0);
+            painter.drawLine(center + QPointF(std::cos(angle) * 3.2, std::sin(angle) * 3.2),
+                             center + QPointF(std::cos(angle) * 5.0, std::sin(angle) * 5.0));
+        }
+    }
 };
 
 // 副标题比标题小一档形成层级，下限 13px 保证可读。
@@ -270,57 +311,9 @@ private:
     mutable QStringList m_iconQueue;
 };
 
-TitleBarIconButton::TitleBarIconButton(Glyph glyph, ThemeManager *themeManager, QWidget *parent)
-    : QPushButton(parent)
-    , m_glyph(glyph)
-    , m_themeManager(themeManager)
-{
-    setFlat(true);
-    setCursor(Qt::PointingHandCursor);
-    setFocusPolicy(Qt::TabFocus);
-    setFixedSize(32, 32);
-    // 图标随主题重绘，悬停换色不走样式表。
-    if (themeManager) {
-        connect(themeManager, &ThemeManager::paletteChanged, this, qOverload<>(&QWidget::update));
-    }
-}
-
-void TitleBarIconButton::paintEvent(QPaintEvent *event)
-{
-    // 先让样式表画热区底色，再叠加矢量图标。
-    QPushButton::paintEvent(event);
-
-    const bool active = underMouse() || isDown();
-    QColor color = m_themeManager ? m_themeManager->textSecondary()
-                                  : palette().color(QPalette::WindowText);
-    if (active) {
-        const bool danger = m_glyph == Glyph::Close && m_themeManager;
-        color = danger ? m_themeManager->closeButtonHover()
-                       : (m_themeManager ? m_themeManager->text() : color);
-    }
-
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
-    QPen pen(color, 1.4);
-    pen.setCapStyle(Qt::RoundCap);
-    pen.setJoinStyle(Qt::RoundJoin);
-    painter.setPen(pen);
-    painter.setBrush(Qt::NoBrush);
-
-    // 图标统一按 11px 围径绘制，与 13px 字号的视觉重量相当。
-    const QPointF center = QRectF(rect()).center();
-    const qreal r = 5.0;
-
-    switch (m_glyph) {
-    case Glyph::Close:
-        painter.drawLine(QPointF(center.x() - r, center.y() - r), QPointF(center.x() + r, center.y() + r));
-        painter.drawLine(QPointF(center.x() - r, center.y() + r), QPointF(center.x() + r, center.y() - r));
-        break;
-    case Glyph::Minimize:
-        painter.drawLine(QPointF(center.x() - r, center.y()), QPointF(center.x() + r, center.y()));
-        break;
-    }
-}
+// TitleBarIconButton 的实现放在 TitleBarButton.cpp（typego_core 静态库）里。
+// 这里绝不能再写一份同名定义：静态库按需拉取对象文件，主程序已定义同名符号时
+// 库里的实现不会进链接，Back 字形会静默失效。
 
 ResultItemDelegate::ResultItemDelegate(ThemeManager *themeManager, QObject *parent)
     : QStyledItemDelegate(parent)
@@ -606,12 +599,12 @@ void CommandLineEdit::clearToken(const QString &value)
         m_updating = false;
 }
 
-MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, DesktopHost *desktop,
+MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, AppHost *host,
                        Settings *settings, Updater *updater, ThemeManager *themeManager, QWidget *parent)
     : QWidget(parent)
     , m_launcher(launcher)
     , m_pluginManager(pluginManager)
-    , m_desktop(desktop)
+    , m_host(host)
     , m_settings(settings)
     , m_updater(updater)
     , m_themeManager(themeManager)
@@ -619,8 +612,8 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Desk
     setAttribute(Qt::WA_DontCreateNativeAncestors);
     setProperty("useWindowMaterial", true);
     setWindowTitle(QStringLiteral("TypeGo"));
-    resize(960, DefaultWindowHeight);
-    setMinimumWidth(880);
+    resize(DefaultWindowWidth, DefaultWindowHeight);
+    setMinimumWidth(MinimumWindowWidth);
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -644,13 +637,20 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Desk
     auto *leftSlotLayout = new QHBoxLayout(leftSlot);
     leftSlotLayout->setContentsMargins(0, 0, 0, 0);
     leftSlotLayout->setSpacing(0);
+    // 返回键：从功能界面退回搜索结果，承载功能时才出现。
+    m_backButton = new TitleBarIconButton(TitleBarIconButton::Glyph::Back, themeManager, leftSlot);
+    m_backButton->setObjectName(QStringLiteral("titleBackButton"));
+    m_backButton->setToolTip(tr("Back to results"));
+    m_backButton->setAccessibleName(tr("Back"));
+    m_backButton->hide();
+    leftSlotLayout->addWidget(m_backButton);
     leftSlotLayout->addStretch();
-    auto *titleLabel = new QLabel(QStringLiteral("TypeGo"), titleBar);
-    titleLabel->setObjectName(QStringLiteral("windowTitle"));
-    titleLabel->setAlignment(Qt::AlignCenter);
+    m_titleLabel = new QLabel(QStringLiteral("TypeGo"), titleBar);
+    m_titleLabel->setObjectName(QStringLiteral("windowTitle"));
+    m_titleLabel->setAlignment(Qt::AlignCenter);
     titleLayout->addWidget(leftSlot);
     titleLayout->addStretch();
-    titleLayout->addWidget(titleLabel);
+    titleLayout->addWidget(m_titleLabel);
     titleLayout->addStretch();
     auto *closeSlot = new QWidget(titleBar);
     closeSlot->setObjectName(QStringLiteral("titleBackSlot"));
@@ -659,6 +659,18 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Desk
     closeSlotLayout->setContentsMargins(0, 0, 0, 0);
     closeSlotLayout->setSpacing(0);
     closeSlotLayout->addStretch();
+    // 齿轮：打开当前功能自己的设置页，承载的功能没有设置页时不出现。
+    m_settingsButton = new GearButton(closeSlot);
+    m_settingsButton->setObjectName(QStringLiteral("titleSettingsButton"));
+    m_settingsButton->setCursor(Qt::PointingHandCursor);
+    m_settingsButton->setToolTip(tr("Settings"));
+    m_settingsButton->setAccessibleName(tr("Settings"));
+    m_settingsButton->setFixedSize(32, 32);
+    m_settingsButton->hide();
+    connect(m_settingsButton, &QPushButton::clicked, this, [this]() {
+        m_host->openSettings(m_host->hostedPluginId());
+    });
+    closeSlotLayout->addWidget(m_settingsButton);
     auto *closeButton = new TitleBarIconButton(TitleBarIconButton::Glyph::Close, themeManager, closeSlot);
     closeButton->setObjectName(QStringLiteral("windowCloseButton"));
     closeButton->setToolTip(tr("Close"));
@@ -668,15 +680,23 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Desk
     windowAgent->setTitleBar(titleBar);
     windowAgent->setSystemButton(QWK::WindowAgentBase::Close, closeButton);
     windowAgent->setHitTestVisible(closeButton, true);
+    windowAgent->setHitTestVisible(m_backButton, true);
+    windowAgent->setHitTestVisible(m_settingsButton, true);
     connect(closeButton, &QPushButton::clicked, this, &QWidget::close);
+    connect(m_backButton, &QPushButton::clicked, this, [this]() { handleEscape(); });
     layout->addWidget(titleBar);
     applyTaskbarVisibility();
 
-    auto *content = new QWidget(this);
-    auto *contentLayout = new QVBoxLayout(content);
+    // 启动器只有这一个窗口：搜索结果页与功能承载页在同一堆叠里切换。
+    m_stack = new QStackedWidget(this);
+    m_stack->setObjectName(QStringLiteral("launcherStack"));
+    m_searchPage = new QWidget(m_stack);
+    auto *contentLayout = new QVBoxLayout(m_searchPage);
     contentLayout->setContentsMargins(8, 2, 8, 8);
     contentLayout->setSpacing(6);
-    layout->addWidget(content, 1);
+    m_stack->addWidget(m_searchPage);
+    m_stack->addWidget(m_host->container());
+    layout->addWidget(m_stack, 1);
 
     auto *searchEdit = new CommandLineEdit;
     searchEdit->setCommands(m_pluginManager->commands());
@@ -731,11 +751,9 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, Desk
         }
     });
     connect(m_pluginManager, &PluginManager::actionFinished, this, &MainWindow::applyExecutionResult);
-    // 应用窗口打开后启动器自动收起：功能不再挂在启动器页面里。
-    connect(m_desktop, &DesktopHost::appOpened, this, [this]() { hide(); });
-    // 应用窗口里的「启动器」按钮把总入口重新拉回前台。
-    connect(m_desktop, &DesktopHost::launcherRequested, this, &MainWindow::showAndActivate);
-    connect(m_desktop, &DesktopHost::operationFailed, this, [this]() {
+    // 承载区内容变化：启动器切页、改标题栏，并按功能调整窗口尺寸。
+    connect(m_host, &AppHost::hostedChanged, this, &MainWindow::applyHostState);
+    connect(m_host, &AppHost::operationFailed, this, [this]() {
         QMessageBox::warning(this, tr("Action failed"), tr("The application could not be closed. Save your changes and try again."));
     });
     contentLayout->addWidget(m_resultsList, 1);
@@ -878,7 +896,11 @@ void MainWindow::showUpdateDialog(const ReleaseParser::Result &result, UpdateChe
 
 void MainWindow::requestHide()
 {
-    // 应用已经是独立窗口，隐藏启动器不再影响它们，也不需要向它们做离开检查。
+    // 承载着功能时先走离开检查：有未保存内容就留在原地，不把窗口藏起来。
+    if (!m_host->hostedCommand().isEmpty()) {
+        m_host->requestBack(PluginLeaveReason::Hide);
+        return;
+    }
     hide();
 }
 
@@ -887,7 +909,8 @@ void MainWindow::showAndActivate()
     show();
     raise();
     activateWindow();
-    m_searchEdit->setFocus();
+    // 承载功能时焦点留给功能界面，搜索框只在搜索页接收输入。
+    if (m_stack->currentIndex() == SearchPage) m_searchEdit->setFocus();
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
@@ -1095,12 +1118,72 @@ void MainWindow::launchPath(const QString &path)
 
 void MainWindow::handleEscape()
 {
-    // 应用有自己的窗口，Esc 只在启动器内分层：先清空输入，再隐藏窗口。
+    // 分层退出：设置子页 -> 功能界面 -> 清空输入 -> 隐藏窗口。
+    if (!m_host->hostedCommand().isEmpty()) {
+        m_host->requestBack(PluginLeaveReason::Navigate);
+        return;
+    }
     if (!m_searchEdit->text().isEmpty()) {
         m_searchEdit->setText(QString());
         return;
     }
     requestHide();
+}
+
+void MainWindow::applyHostState()
+{
+    const QString command = m_host->hostedCommand();
+    const bool hosting = !command.isEmpty();
+    m_backButton->setVisible(hosting);
+    m_settingsButton->setVisible(hosting && m_host->hostedHasSettings());
+
+    if (!hosting) {
+        m_titleLabel->setText(QStringLiteral("TypeGo"));
+        m_hostedPluginId.clear();
+        if (m_stack->currentIndex() == SearchPage) return;
+        m_stack->setCurrentIndex(SearchPage);
+        // 回到搜索页：窗口尺寸属于用户，不做强制回写，结果区高度交给布局重算。
+        setMinimumWidth(MinimumWindowWidth);
+        m_searchEdit->setText(QString());
+        m_searchDebounce->stop();
+        m_lastSearchText.clear();
+        m_activeQueryId = 0;
+        m_pluginManager->cancelQuery();
+        m_commandMode = false;
+        m_currentCmd.clear();
+        setResults(m_settings->showAllAppsWhenSearchEmpty() ? m_launcher->search(QString()) : QVariantList());
+        updateCommandBar();
+        m_pinnedPanel->setVisible(m_launcher->hasPinnedApps()
+                                  && m_searchEdit->text().isEmpty() && !m_commandMode);
+        scheduleResultsLayout();
+        return;
+    }
+
+    m_hostedPluginId = m_host->hostedPluginId();
+    const PluginDescriptor *descriptor = m_pluginManager->descriptor(m_hostedPluginId);
+    m_titleLabel->setText(descriptor && !descriptor->description.isEmpty() ? descriptor->description : command);
+    if (m_stack->currentIndex() == HostPage) return;
+    m_stack->setCurrentIndex(HostPage);
+    m_searchDebounce->stop();
+    m_activeQueryId = 0;
+    m_pluginManager->cancelQuery();
+    applyHostHeight();
+}
+
+void MainWindow::applyHostHeight()
+{
+    // 承载功能时保留启动器宽度：功能界面填满可用区域，窗口不会被内容提示宽度压窄。
+    // 高度至少留出默认窗口高度，功能界面才有足够的纵向空间。
+    const int target = qMax(height(), DefaultWindowHeight);
+    if (height() != target) resize(width(), target);
+}
+
+bool MainWindow::openHosted(const PluginInvocation &invocation)
+{
+    if (!m_host->open(invocation)) return false;
+    showAndActivate();
+    if (QWidget *view = m_host->hostedView()) view->setFocus();
+    return true;
 }
 
 void MainWindow::moveSelection(int delta)
@@ -1159,6 +1242,8 @@ void MainWindow::setResults(const QVariantList &results)
 void MainWindow::updateResultsLayout()
 {
     m_resultsLayoutPending = false;
+    // 承载功能时窗口尺寸由功能决定，结果区不参与高度计算。
+    if (m_stack->currentIndex() != SearchPage) return;
 
     // 先折叠结果区，得到不受结果数量影响的稳定基础高度。
     m_resultsList->hide();
@@ -1258,20 +1343,21 @@ bool MainWindow::openApp(const QString &command)
 
 bool MainWindow::openApp(const QString &command, const QString &args)
 {
-    return m_desktop->open(m_pluginManager->invocation(command, args));
+    return openHosted(m_pluginManager->invocation(command, args));
 }
 
 void MainWindow::activateCommand(const QString &command)
 {
     if (!m_pluginManager->isEnabled(command)) return;
     const PluginCommand *descriptor = m_pluginManager->commandDescriptor(command);
-    // 快捷键直达：能直接打开界面的命令不起启动器，直接开它自己的窗口。
+    // 快捷键直达：能直接执行或打开界面的命令不先经过启动器输入框。
     if (descriptor->directActivation || descriptor->presentation == PluginPresentation::Overlay) {
         applyExecutionResult(m_pluginManager->invocation(command, {}, PluginInvocation::Source::Hotkey),
                              m_pluginManager->invoke(command, {}, PluginInvocation::Source::Hotkey));
         return;
     }
     if (m_pluginManager->launchModeForCommand(command, QString()) != IPlugin::LaunchMode::List) {
+        // 有自己界面的功能直接承载在启动器窗口里。
         if (!openApp(command)) {
             QMessageBox::warning(this, tr("Action failed"),
                                  tr("The selected item could not be opened or executed."));
@@ -1296,15 +1382,14 @@ void MainWindow::applyExecutionResult(const PluginInvocation &call, const Plugin
         const PluginCommand *command = m_pluginManager->commandDescriptor(call.keyword);
         if (command && command->presentation == PluginPresentation::Overlay) {
             // 截屏覆盖层必须先把启动器藏起来，否则画面里会带上 TypeGo 自己。
-            // 已经打开的应用窗口由截图会话自己隐藏并恢复，不需要在这里关掉它们。
             hide();
-            if (!m_desktop->open(call)) {
+            if (!m_host->open(call)) {
                 QMessageBox::warning(this, tr("Action failed"),
                     tr("The selected item could not be opened or executed."));
             }
             return;
         }
-        if (!m_desktop->open(call)) {
+        if (!openHosted(call)) {
             QMessageBox::warning(this, tr("Action failed"), tr("The selected item could not be opened or executed."));
         }
     }

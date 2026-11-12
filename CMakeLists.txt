@@ -110,7 +110,7 @@ qt_add_executable(TypeGo
     src/main.cpp
     src/UiSnapshots.cpp
     src/plugins/IntegratedFeatures.cpp
-    src/DesktopHost.cpp
+    src/AppHost.cpp
     src/MainWindow.cpp
     src/SettingsView.cpp
     src/LicensesWidget.cpp

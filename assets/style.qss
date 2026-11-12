@@ -31,30 +31,15 @@ QWidget#windowTitleBar {
     border: none;
 }
 
-/* 独立应用窗口：无边框 + 自绘标题栏，实底背景避免全局透明样式透出黑底。 */
-QWidget#appWindow {
-    background-color: @BG@;
+/* 功能承载区：功能界面直接铺满启动器内容区，沿用启动器同一层材质。 */
+QWidget#appHostArea {
+    background-color: transparent;
+    border: none;
 }
 
 /* 覆盖层窗口只作为截图会话的锤点，真正的画面由插件自己绘制。 */
 QWidget#pluginOverlayWindow {
     background-color: transparent;
-}
-
-/* 启动器入口：标题栏文字按钮。 */
-QPushButton#titleEmbedButton {
-    min-height: 0;
-    padding: 3px 8px;
-    background-color: transparent;
-    color: @TEXT_SECONDARY@;
-    border: none;
-    border-radius: 8px;
-    font-size: 12px;
-}
-
-QPushButton#titleEmbedButton:hover {
-    background-color: @HOVER@;
-    color: @TEXT@;
 }
 
 QLabel#windowTitle {

@@ -16,7 +16,7 @@
 #include "utils/UpdateCheckGate.h"
 
 class AppLauncher;
-class DesktopHost;
+class AppHost;
 class PluginManager;
 class Settings;
 class ThemeManager;
@@ -26,6 +26,7 @@ class QLabel;
 class QLineEdit;
 class QListView;
 class QPushButton;
+class QStackedWidget;
 class ResultListModel;
 class QHBoxLayout;
 class QProgressDialog;
@@ -107,7 +108,7 @@ class MainWindow : public QWidget {
 public:
     MainWindow(AppLauncher *launcher,
                PluginManager *pluginManager,
-               DesktopHost *desktop,
+               AppHost *host,
                Settings *settings,
                Updater *updater,
                ThemeManager *themeManager,
@@ -115,7 +116,7 @@ public:
     ~MainWindow() override;
 
 public slots:
-    // 打开某个功能应用的独立窗口（应用与启动器平级，不再是内嵌页）。
+    // 在启动器窗口内承载某个功能界面（功能不再另开顶层窗口）。
     bool openApp(const QString &command);
     bool openApp(const QString &command, const QString &args);
     void activateCommand(const QString &command);
@@ -135,8 +136,17 @@ private slots:
 
 private:
     friend class UiSnapshotRunner;
-    // Esc 分层退出：清空输入 -> 隐藏窗口。应用有自己的窗口，不再需要退层导航。
+    // 堆叠页面：0 是搜索结果页，1 是功能承载页。
+    enum Page { SearchPage = 0, HostPage = 1 };
+
+    // Esc 分层退出：设置子页 -> 功能界面 -> 清空输入 -> 隐藏窗口。
     void handleEscape();
+    // 承载区内容变化后同步页面、标题栏和窗口尺寸。
+    void applyHostState();
+    // 承载功能时保留启动器宽度，只保证高度足够放下功能界面。
+    void applyHostHeight();
+    // 在承载区打开功能界面并把启动器拉到前台。
+    bool openHosted(const PluginInvocation &invocation);
 
     QString searchUrl(const QString &query) const;
     void commandParts(QString *command, QString *args) const;
@@ -156,13 +166,18 @@ private:
 
     AppLauncher *m_launcher;
     PluginManager *m_pluginManager;
-    DesktopHost *m_desktop;
+    AppHost *m_host;
     Settings *m_settings;
     Updater *m_updater;
     ThemeManager *m_themeManager;
 
     CommandLineEdit *m_searchEdit;
     QWidget *m_titleBar = nullptr;
+    QLabel *m_titleLabel = nullptr;
+    TitleBarIconButton *m_backButton = nullptr;
+    QPushButton *m_settingsButton = nullptr;
+    QStackedWidget *m_stack = nullptr;
+    QWidget *m_searchPage = nullptr;
     QLabel *m_commandLabel;
     QWidget *m_pinnedPanel;
     QHBoxLayout *m_pinnedLayout;
@@ -176,6 +191,8 @@ private:
     QTimer *m_searchDebounce;
     QString m_lastSearchText;
     quint64 m_activeQueryId = 0;
+    // 正在承载的功能 ID，用于标题栏显示功能名称。
+    QString m_hostedPluginId;
 
     QVariantList m_results;
     bool m_commandMode = false;

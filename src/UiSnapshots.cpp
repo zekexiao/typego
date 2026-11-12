@@ -1,6 +1,6 @@
 #include "UiSnapshots.h"
 #include "AppLauncher.h"
-#include "DesktopHost.h"
+#include "AppHost.h"
 #include "GlobalHotkey.h"
 #include "LicensesWidget.h"
 #include "MainWindow.h"
@@ -86,6 +86,14 @@ public:
         return m_groups.contains(QStringLiteral("all")) || m_groups.contains(group);
     }
 
+    // 截图前把启动器窗口恢复到基准尺寸：上一组留下的高度会渗进本组，
+    // 让同一页在不同分组顺序下渲染出不同尺寸，破坏 PNG 的可复现性。
+    void resetLauncher(MainWindow &window)
+    {
+        window.resize(960, 500);
+        settle();
+    }
+
     bool capture(QWidget &widget, const QString &id, const QSize &size = {})
     {
         widget.setProperty("skipWindowMaterial", true);
@@ -139,12 +147,13 @@ public:
             // 仅注册描述，不启动后台服务；剪贴板历史使用下面的静态结果夹具。
             registerIntegratedFeatures(plugins, {data, data + QStringLiteral("/cache"), data + QStringLiteral("/temp")},
                                        &palette);
-            // 独立应用宿主与启动器共享同一套插件实例，截图只构造不启动后台服务。
-            DesktopHost desktop(&plugins, &settings, &palette);
+            // 启动器承载宿主与启动器共享同一套插件实例，截图只构造不启动后台服务。
+            AppHost host(&plugins);
+            MainWindow window(&launcher, &plugins, &host, &settings, &updater, &palette);
+            window.setProperty("skipWindowMaterial", true);
             if (wants(QStringLiteral("main")))
             {
-                MainWindow window(&launcher, &plugins, &desktop, &settings, &updater, &palette);
-                window.setProperty("skipWindowMaterial", true);
+                resetLauncher(window);
                 if (!capture(window, QStringLiteral("launcher"))) return false;
                 window.m_searchEdit->setText(QStringLiteral("calc 128 * 1.08"));
                 window.performSearch();
@@ -195,58 +204,49 @@ public:
             }
             if (wants(QStringLiteral("tools")))
             {
-                // 独立应用窗口：无边框标题栏 + 应用界面（转换器）。
-                if (!desktop.open(QStringLiteral("convert"), QStringLiteral("10 km"))) {
-                    m_error = QStringLiteral("Cannot open converter window");
+                // 承载单位换算：功能界面在启动器窗口内，不再是独立顶层窗口。
+                resetLauncher(window);
+                if (!window.openApp(QStringLiteral("convert"), QStringLiteral("10 km"))) {
+                    m_error = QStringLiteral("Cannot open converter view");
                     return false;
                 }
-                if (QWidget *window = desktop.windowFor(QStringLiteral("convert"))) {
-                    if (!capture(*window, QStringLiteral("app-window"), {960, 560})) return false;
-                } else { m_error = QStringLiteral("Converter app window missing"); return false; }
-                desktop.requestClose(QStringLiteral("convert"), PluginLeaveReason::Hide);
+                settle();
+                if (!capture(window, QStringLiteral("host-convert"), {960, 560})) return false;
+                host.requestBack(PluginLeaveReason::Hide);
+                settle();
             }
             if (wants(QStringLiteral("tools")))
             {
-                // 带设置页的应用：标题栏出现齿轮按钮。shell 既开应用窗口又有设置页。
-                if (!desktop.open(QStringLiteral("shell"))) {
-                    m_error = QStringLiteral("Cannot open shell window");
+                // 承载终端：标题栏出现返回键与齿轮按钮。
+                if (!window.openApp(QStringLiteral("shell"))) {
+                    m_error = QStringLiteral("Cannot open shell view");
                     return false;
                 }
-                if (QWidget *window = desktop.windowFor(QStringLiteral("shell"))) {
-                    if (!capture(*window, QStringLiteral("app-window-settings-button"), {960, 560})) return false;
-                } else { m_error = QStringLiteral("Shell app window missing"); return false; }
-                // 应用自己的设置窗口：同一个入口与内容，不再用弹窗。
-                if (!desktop.openSettings(QStringLiteral("shell"))) {
-                    m_error = QStringLiteral("Cannot open shell settings window");
+                settle();
+                if (!capture(window, QStringLiteral("host-shell"), {960, 560})) return false;
+                // 功能自己的设置页：承载区里的子页，不另开顶层窗口。
+                if (!host.openSettings(QStringLiteral("shell"))) {
+                    m_error = QStringLiteral("Cannot open shell settings view");
                     return false;
                 }
-                bool capturedSettings = false;
-                for (QWidget *top : QApplication::topLevelWidgets()) {
-                    if (top->objectName() != QStringLiteral("appSettingsWindow")) continue;
-                    if (!capture(*top, QStringLiteral("app-settings-window"), {560, 440})) return false;
-                    capturedSettings = true;
-                    top->close();
-                }
-                if (!capturedSettings) { m_error = QStringLiteral("App settings window missing"); return false; }
-                desktop.requestClose(QStringLiteral("shell"), PluginLeaveReason::Hide);
+                settle();
+                if (!capture(window, QStringLiteral("host-shell-settings"), {960, 560})) return false;
+                host.requestBack(PluginLeaveReason::Hide);
+                host.requestBack(PluginLeaveReason::Hide);
+                settle();
             }
             if (wants(QStringLiteral("settings")))
             {
-                MainWindow window(&launcher, &plugins, &desktop, &settings, &updater, &palette);
-                window.setProperty("skipWindowMaterial", true);
+                resetLauncher(window);
                 const QStringList sections{QStringLiteral("set"), QStringLiteral("plugin"),
                     QStringLiteral("scan"), QStringLiteral("user"), QStringLiteral("about")};
                 for (const auto &section : sections) {
-                    if (!desktop.open(section)) {
-                        m_error = QStringLiteral("Cannot open settings window: ") + section;
+                    if (!window.openApp(section)) {
+                        m_error = QStringLiteral("Cannot open settings view: ") + section;
                         return false;
                     }
-                    QWidget *appWindow = desktop.windowFor(section);
-                    if (!appWindow) { m_error = QStringLiteral("Settings app window missing"); return false; }
-                    appWindow->resize(960, 560);
-                    appWindow->show();
                     settle();
-                    auto *view = appWindow->findChild<SettingsView *>();
+                    auto *view = window.findChild<SettingsView *>();
                     if (!view) { m_error = QStringLiteral("Settings view missing"); return false; }
                     QScrollArea *active = nullptr;
                     for (auto *scroll : view->findChildren<QScrollArea *>())
@@ -257,13 +257,14 @@ public:
                     settle();
                     int part = 1;
                     for (;;) {
-                        if (!capture(*appWindow, QStringLiteral("settings-%1-%2").arg(section).arg(part++))) return false;
+                        if (!capture(window, QStringLiteral("settings-%1-%2").arg(section).arg(part++))) return false;
                         if (bar->value() >= bar->maximum()) break;
                         const int next = qMin(bar->maximum(), bar->value() + qMax(1, active->viewport()->height() - 48));
                         bar->setValue(next);
                         settle();
                     }
-                    desktop.requestClose(section, PluginLeaveReason::Hide);
+                    host.requestBack(PluginLeaveReason::Hide);
+                    settle();
                 }
             }
             if (wants(QStringLiteral("settings")))
@@ -360,15 +361,15 @@ public:
             }
             if (wants(QStringLiteral("tools")))
             {
-                // 待办独立应用窗口：验证应用标题欄（启动器入口 + 关闭）与列表内容。
-                if (!desktop.open(QStringLiteral("todo"))) {
-                    m_error = QStringLiteral("Cannot open todo window");
+                // 承载待办：功能界面在启动器窗口内，标题栏带返回键。
+                if (!window.openApp(QStringLiteral("todo"))) {
+                    m_error = QStringLiteral("Cannot open todo view");
                     return false;
                 }
-                if (QWidget *window = desktop.windowFor(QStringLiteral("todo"))) {
-                    if (!capture(*window, QStringLiteral("todo-window"), {960, 640})) return false;
-                } else { m_error = QStringLiteral("Todo app window missing"); return false; }
-                desktop.requestClose(QStringLiteral("todo"), PluginLeaveReason::Hide);
+                settle();
+                if (!capture(window, QStringLiteral("host-todo"), {960, 640})) return false;
+                host.requestBack(PluginLeaveReason::Hide);
+                settle();
             }
             if (wants(QStringLiteral("tools")))
             {

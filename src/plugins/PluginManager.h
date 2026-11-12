@@ -106,6 +106,6 @@ private:
     quint64 m_nextQuery = 0;
     PluginQueryRequest m_query;
     bool m_queryPending = false;
-    // 应用设置窗口的打开实现：由 DesktopHost 注入，无宿主时为空。
+    // 功能设置页的打开实现：由承载宿主注入，无宿主时为空。
     std::function<bool(const QString &)> m_settingsOpener;
 };
