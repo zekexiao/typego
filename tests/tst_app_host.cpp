@@ -8,7 +8,7 @@
 #include "plugins/PluginManager.h"
 
 // 用假插件验证「启动器承载功能」的宿主约定：界面挂在承载区容器里，
-// 返回走保存检查、禁用时界面消失、设置页是承载区里的子页。
+// 返回走保存检查、禁用时界面消失、设置是浮在承载区上的模态弹窗。
 class HostedPlugin final : public IPlugin
 {
 public:
@@ -97,7 +97,7 @@ private slots:
     void openHostsViewInsideLauncher();
     void backRunsSaveCheckAndKeepsViewOnRefusal();
     void disablingAnAppDiscardsItsView();
-    void settingsOpenAsSubPageOfTheSameArea();
+    void settingsOpenAsModalDialog();
     void switchingAppLeavesThePreviousOne();
 };
 
@@ -185,7 +185,7 @@ void TstAppHost::disablingAnAppDiscardsItsView()
     QVERIFY(!host.open(QStringLiteral("demo")));
 }
 
-void TstAppHost::settingsOpenAsSubPageOfTheSameArea()
+void TstAppHost::settingsOpenAsModalDialog()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -201,10 +201,11 @@ void TstAppHost::settingsOpenAsSubPageOfTheSameArea()
     QVERIFY(host.openSettings(QStringLiteral("demo")));
     QVERIFY(host.settingsOpen());
     QCOMPARE(plugin->settingsViews, 1);
-    // 设置页也在承载区里，不是另开的顶层窗口。
+    // 设置是浮在承载区上的模态弹窗，功能界面原地保留，不被替换掉。
+    QVERIFY(host.hostedView() != nullptr);
     QVERIFY(!host.container()->isWindow());
 
-    // 返回先退设置页，功能界面还在原处。
+    // 关闭设置弹窗后功能界面还在原处。
     host.requestBack();
     QVERIFY(!host.settingsOpen());
     QVERIFY(host.hostedView() != nullptr);

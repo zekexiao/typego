@@ -1,5 +1,6 @@
 #include "ShellPlugin.h"
 
+#include "PluginSettingsLayout.h"
 #include "TerminalLauncher.h"
 
 #include <QApplication>
@@ -247,20 +248,25 @@ QWidget *ShellPlugin::settingsWidget()
     preset->addItem(tr("PowerShell"), QStringList{QStringLiteral("powershell.exe"), QStringLiteral("-NoProfile -NonInteractive -Command {cmd}")});
     preset->addItem(tr("Git Bash"), QStringList{QStringLiteral("bash.exe"), QStringLiteral("-lc {cmd}")});
     preset->addItem(tr("Custom"), QStringList{QString(), QString()});
+    preset->setFixedWidth(200);
 
     auto *programEdit = new QLineEdit(terminalProgram(), widget);
     auto *argsEdit = new QLineEdit(terminalArgumentsTemplate(), widget);
     programEdit->setPlaceholderText(tr("cmd.exe"));
     argsEdit->setPlaceholderText(tr("/C {cmd}"));
+    programEdit->setFixedWidth(200);
+    argsEdit->setFixedWidth(200);
 
-    auto *form = new QFormLayout;
-    form->setContentsMargins(0, 0, 0, 0);
-    form->setSpacing(12);
-    form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    form->addRow(tr("Preset"), preset);
-    form->addRow(tr("Program"), programEdit);
-    form->addRow(tr("Arguments"), argsEdit);
-    layout->addLayout(form);
+    // 终端相关的三项放在同一张卡片里，和其他插件的设置界面保持同一套排版。
+    layout->addWidget(PluginSettingsLayout::createSection(tr("Terminal"), widget));
+    QVBoxLayout *terminalLayout = nullptr;
+    auto *terminalGroup = PluginSettingsLayout::createGroup(widget, &terminalLayout);
+    layout->addWidget(terminalGroup);
+    PluginSettingsLayout::addRow(terminalGroup, tr("Preset"), preset);
+    PluginSettingsLayout::addDivider(terminalGroup);
+    PluginSettingsLayout::addRow(terminalGroup, tr("Program"), programEdit);
+    PluginSettingsLayout::addDivider(terminalGroup);
+    PluginSettingsLayout::addRow(terminalGroup, tr("Arguments"), argsEdit);
 
     auto save = [this, programEdit, argsEdit]() {
         setTerminalConfig(programEdit->text(), argsEdit->text());

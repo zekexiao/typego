@@ -2,6 +2,14 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN">
 <context>
+    <name>AppHost</name>
+    <message>
+        <location filename="../src/AppHost.cpp" line="278"/>
+        <source>Changes apply immediately</source>
+        <translation>设置即时生效</translation>
+    </message>
+</context>
+<context>
     <name>AppLauncher</name>
     <message>
         <location filename="../src/AppLauncher.cpp" line="92"/>
@@ -142,12 +150,12 @@
 <context>
     <name>CommandLineEdit</name>
     <message>
-        <location filename="../src/MainWindow.cpp" line="497"/>
+        <location filename="../src/MainWindow.cpp" line="500"/>
         <source>Open settings</source>
         <translation>打开设置</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="586"/>
+        <location filename="../src/MainWindow.cpp" line="589"/>
         <source>Type arguments...</source>
         <translation>输入参数...</translation>
     </message>
@@ -317,22 +325,22 @@
 <context>
     <name>FloatIcon</name>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1421"/>
+        <location filename="../src/MainWindow.cpp" line="1427"/>
         <source>Left-click to show or hide TypeGo, right-click for the menu</source>
         <translation>左键显示或隐藏 TypeGo，右键打开菜单</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1540"/>
+        <location filename="../src/MainWindow.cpp" line="1546"/>
         <source>Hide main window</source>
         <translation>隐藏主界面</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1540"/>
+        <location filename="../src/MainWindow.cpp" line="1546"/>
         <source>Show main window</source>
         <translation>显示主界面</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1542"/>
+        <location filename="../src/MainWindow.cpp" line="1548"/>
         <source>Hide float icon</source>
         <translation>隐藏浮动图标</translation>
     </message>
@@ -402,69 +410,69 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/main.cpp" line="181"/>
+        <location filename="../src/main.cpp" line="175"/>
         <source>Pinned apps not saved</source>
         <translation>固定应用未保存</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="257"/>
+        <location filename="../src/main.cpp" line="251"/>
         <source>Shortcut unavailable</source>
         <translation>快捷键不可用</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="258"/>
+        <location filename="../src/main.cpp" line="252"/>
         <source>
 Open Settings from the tray icon to choose another shortcut.</source>
         <translation>
 请从托盘图标打开设置，选择其他快捷键。</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="270"/>
+        <location filename="../src/main.cpp" line="264"/>
         <source>Show</source>
         <translation>显示</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="271"/>
+        <location filename="../src/main.cpp" line="265"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="272"/>
+        <location filename="../src/main.cpp" line="266"/>
         <source>Pin File...</source>
         <translation>固定文件…</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="273"/>
+        <location filename="../src/main.cpp" line="267"/>
         <source>Restart</source>
         <translation>重启</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="274"/>
+        <location filename="../src/main.cpp" line="268"/>
         <source>Quit</source>
         <translation>退出</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="282"/>
+        <location filename="../src/main.cpp" line="276"/>
         <source>Pin File</source>
         <translation>固定文件</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="291"/>
+        <location filename="../src/main.cpp" line="285"/>
         <source>Cannot exit</source>
         <translation>无法退出</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="292"/>
+        <location filename="../src/main.cpp" line="286"/>
         <source>Save your changes and try again.</source>
         <translation>请先保存修改，再重试。</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="298"/>
+        <location filename="../src/main.cpp" line="292"/>
         <source>Cannot restart</source>
         <translation>无法重启</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="299"/>
+        <location filename="../src/main.cpp" line="293"/>
         <source>The new process could not be started. TypeGo is still running; please try again.</source>
         <translation>无法启动新进程。TypeGo 仍在运行，请重试。</translation>
     </message>
@@ -472,139 +480,139 @@ Open Settings from the tray icon to choose another shortcut.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/MainWindow.cpp" line="676"/>
-        <location filename="../src/MainWindow.cpp" line="677"/>
+        <location filename="../src/MainWindow.cpp" line="679"/>
+        <location filename="../src/MainWindow.cpp" line="680"/>
         <source>Close</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="643"/>
+        <location filename="../src/MainWindow.cpp" line="646"/>
         <source>Back to results</source>
         <translation>返回搜索结果</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="644"/>
+        <location filename="../src/MainWindow.cpp" line="647"/>
         <source>Back</source>
         <translation>返回</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="666"/>
-        <location filename="../src/MainWindow.cpp" line="667"/>
+        <location filename="../src/MainWindow.cpp" line="669"/>
+        <location filename="../src/MainWindow.cpp" line="670"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="704"/>
+        <location filename="../src/MainWindow.cpp" line="707"/>
         <source>Search apps or commands</source>
         <translation>搜索应用或命令</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="757"/>
+        <location filename="../src/MainWindow.cpp" line="760"/>
         <source>The application could not be closed. Save your changes and try again.</source>
         <translation>无法关闭此应用，请先保存修改，再重试。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="809"/>
-        <location filename="../src/MainWindow.cpp" line="1326"/>
+        <location filename="../src/MainWindow.cpp" line="812"/>
+        <location filename="../src/MainWindow.cpp" line="1332"/>
         <source>Unpin from Start</source>
         <translation>从开始界面取消固定</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="809"/>
+        <location filename="../src/MainWindow.cpp" line="812"/>
         <source>Pin to Start</source>
         <translation>固定到开始界面</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="842"/>
+        <location filename="../src/MainWindow.cpp" line="845"/>
         <source>Downloading update...</source>
         <translation>下载更新中...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="842"/>
+        <location filename="../src/MainWindow.cpp" line="845"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="859"/>
+        <location filename="../src/MainWindow.cpp" line="862"/>
         <source>Update failed</source>
         <translation>更新失败</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1014"/>
+        <location filename="../src/MainWindow.cpp" line="1017"/>
         <source>Scanning applications...</source>
         <translation>正在扫描应用…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1015"/>
+        <location filename="../src/MainWindow.cpp" line="1018"/>
         <source>Please wait for application indexing to finish.</source>
         <translation>请稍候，正在建立应用索引。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1031"/>
+        <location filename="../src/MainWindow.cpp" line="1034"/>
         <source>Search &quot;%1&quot;</source>
         <translation>搜索 “%1”</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1032"/>
+        <location filename="../src/MainWindow.cpp" line="1035"/>
         <source>Search with %1</source>
         <translation>用 %1 搜索</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1043"/>
+        <location filename="../src/MainWindow.cpp" line="1046"/>
         <source>Search files &quot;%1&quot;</source>
         <translation>搜索文件“%1”</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1045"/>
+        <location filename="../src/MainWindow.cpp" line="1048"/>
         <source>Search with Everything</source>
         <translation>用 Everything 搜索</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="757"/>
-        <location filename="../src/MainWindow.cpp" line="999"/>
-        <location filename="../src/MainWindow.cpp" line="1362"/>
-        <location filename="../src/MainWindow.cpp" line="1376"/>
-        <location filename="../src/MainWindow.cpp" line="1387"/>
+        <location filename="../src/MainWindow.cpp" line="760"/>
+        <location filename="../src/MainWindow.cpp" line="1002"/>
+        <location filename="../src/MainWindow.cpp" line="1368"/>
+        <location filename="../src/MainWindow.cpp" line="1382"/>
         <location filename="../src/MainWindow.cpp" line="1393"/>
+        <location filename="../src/MainWindow.cpp" line="1399"/>
         <source>Action failed</source>
         <translation>操作失败</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1000"/>
-        <location filename="../src/MainWindow.cpp" line="1363"/>
-        <location filename="../src/MainWindow.cpp" line="1377"/>
-        <location filename="../src/MainWindow.cpp" line="1388"/>
-        <location filename="../src/MainWindow.cpp" line="1393"/>
+        <location filename="../src/MainWindow.cpp" line="1003"/>
+        <location filename="../src/MainWindow.cpp" line="1369"/>
+        <location filename="../src/MainWindow.cpp" line="1383"/>
+        <location filename="../src/MainWindow.cpp" line="1394"/>
+        <location filename="../src/MainWindow.cpp" line="1399"/>
         <source>The selected item could not be opened or executed.</source>
         <translation>无法打开或执行所选项目。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1115"/>
+        <location filename="../src/MainWindow.cpp" line="1118"/>
         <source>Cannot open item</source>
         <translation>无法打开项目</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1047"/>
+        <location filename="../src/MainWindow.cpp" line="1050"/>
         <source>Search with fd or find</source>
         <translation>用 fd 或 find 搜索</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1116"/>
+        <location filename="../src/MainWindow.cpp" line="1119"/>
         <source>Cannot open %1. Check that the file exists and an application is installed to open it.</source>
         <translation>无法打开 %1。请确认文件存在，并已安装可打开此文件的应用。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1311"/>
+        <location filename="../src/MainWindow.cpp" line="1317"/>
         <source>Pinned</source>
         <translation>已固定</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1405"/>
+        <location filename="../src/MainWindow.cpp" line="1411"/>
         <source>%1 | Unknown command</source>
         <translation>%1 | 未知的命令</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1405"/>
+        <location filename="../src/MainWindow.cpp" line="1411"/>
         <source>%1 | %2</source>
         <translation>%1 | %2</translation>
     </message>
@@ -633,11 +641,16 @@ Open Settings from the tray icon to choose another shortcut.</source>
 <context>
     <name>PluginSettingsDialog</name>
     <message>
-        <location filename="../src/PluginSettingsDialog.cpp" line="41"/>
-        <location filename="../src/PluginSettingsDialog.cpp" line="42"/>
-        <location filename="../src/PluginSettingsDialog.cpp" line="66"/>
+        <location filename="../src/PluginSettingsDialog.cpp" line="57"/>
+        <location filename="../src/PluginSettingsDialog.cpp" line="58"/>
+        <location filename="../src/PluginSettingsDialog.cpp" line="117"/>
         <source>Close</source>
         <translation>关闭</translation>
+    </message>
+    <message>
+        <location filename="../src/PluginSettingsDialog.cpp" line="137"/>
+        <source>%1 Settings</source>
+        <translation>%1 设置</translation>
     </message>
 </context>
 <context>
@@ -673,42 +686,42 @@ Open Settings from the tray icon to choose another shortcut.</source>
         <translation>长度换算</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="55"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="56"/>
         <source>Run</source>
         <translation>运行</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="56"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="57"/>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="96"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="97"/>
         <source>Finished with exit code %1</source>
         <translation>已结束，退出码 %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="97"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="98"/>
         <source>Process crashed</source>
         <translation>进程异常退出</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="101"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="102"/>
         <source>Cannot run command: %1</source>
         <translation>无法运行命令：%1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="125"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="126"/>
         <source>Shell</source>
         <translation>命令行</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="128"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="129"/>
         <source>Enter a command after shell or cmd</source>
         <translation>在 shell 或 cmd 后输入命令</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="141"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="142"/>
         <source>Running with %1</source>
         <translation>正在用 %1 运行</translation>
     </message>
@@ -735,284 +748,278 @@ Open Settings from the tray icon to choose another shortcut.</source>
 <context>
     <name>SettingsView</name>
     <message>
-        <location filename="../src/SettingsView.cpp" line="285"/>
-        <location filename="../src/SettingsView.cpp" line="371"/>
-        <location filename="../src/SettingsView.cpp" line="482"/>
+        <location filename="../src/SettingsView.cpp" line="287"/>
+        <location filename="../src/SettingsView.cpp" line="374"/>
+        <location filename="../src/SettingsView.cpp" line="485"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="286"/>
-        <location filename="../src/SettingsView.cpp" line="404"/>
+        <location filename="../src/SettingsView.cpp" line="288"/>
+        <location filename="../src/SettingsView.cpp" line="407"/>
         <source>Plugins</source>
         <translation>插件</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="385"/>
+        <location filename="../src/SettingsView.cpp" line="388"/>
         <source>Start on boot</source>
         <translation>跟随系统启动</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="592"/>
+        <location filename="../src/SettingsView.cpp" line="595"/>
         <source>System default</source>
         <translation>系统默认</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="600"/>
+        <location filename="../src/SettingsView.cpp" line="603"/>
         <source>Window</source>
         <translation>窗口</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="603"/>
+        <location filename="../src/SettingsView.cpp" line="606"/>
         <source>Show float icon</source>
         <translation>显示浮动图标</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="606"/>
+        <location filename="../src/SettingsView.cpp" line="609"/>
         <source>Auto hide on focus loss</source>
         <translation>失去焦点时隐藏</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="610"/>
+        <location filename="../src/SettingsView.cpp" line="613"/>
         <source>Results</source>
         <translation>结果列表</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="613"/>
+        <location filename="../src/SettingsView.cpp" line="616"/>
         <source>Require double-click to launch apps</source>
         <translation>进入应用需双击</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="616"/>
+        <location filename="../src/SettingsView.cpp" line="619"/>
         <source>Show all apps when search is empty</source>
         <translation>默认显示所有的应用</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="609"/>
+        <location filename="../src/SettingsView.cpp" line="612"/>
         <source>Show main window in taskbar</source>
         <translation>在任务栏显示主窗口</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="537"/>
+        <location filename="../src/SettingsView.cpp" line="540"/>
         <source>Hide uninstall entries</source>
         <translation>隐藏卸载项</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="554"/>
+        <location filename="../src/SettingsView.cpp" line="557"/>
         <source>Add Directory</source>
         <translation>添加目录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="567"/>
+        <location filename="../src/SettingsView.cpp" line="570"/>
         <source>Add Scan Directory</source>
         <translation>添加扫描目录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="375"/>
+        <location filename="../src/SettingsView.cpp" line="378"/>
         <source>Global Hotkey</source>
         <translation>全局唤醒快捷键</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="388"/>
+        <location filename="../src/SettingsView.cpp" line="391"/>
         <source>Start hidden on boot</source>
         <translation>开机时隐藏启动</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="586"/>
+        <location filename="../src/SettingsView.cpp" line="589"/>
         <source>Theme</source>
         <translation>主题</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="581"/>
+        <location filename="../src/SettingsView.cpp" line="584"/>
         <source>System</source>
         <translation>跟随系统</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="582"/>
+        <location filename="../src/SettingsView.cpp" line="585"/>
         <source>Light</source>
         <translation>浅色</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="583"/>
+        <location filename="../src/SettingsView.cpp" line="586"/>
         <source>Dark</source>
         <translation>深色</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="534"/>
+        <location filename="../src/SettingsView.cpp" line="537"/>
         <source>Start Menu</source>
         <translation>开始菜单</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="538"/>
+        <location filename="../src/SettingsView.cpp" line="541"/>
         <source>Custom Directories</source>
         <translation>自定义目录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="555"/>
+        <location filename="../src/SettingsView.cpp" line="558"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="407"/>
+        <location filename="../src/SettingsView.cpp" line="410"/>
         <source>Auto enter on empty args</source>
         <translation>自动进入不需要参数的命令</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="287"/>
-        <location filename="../src/SettingsView.cpp" line="533"/>
+        <location filename="../src/SettingsView.cpp" line="289"/>
+        <location filename="../src/SettingsView.cpp" line="536"/>
         <source>Scan Folders</source>
         <translation>扫描目录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="288"/>
-        <location filename="../src/SettingsView.cpp" line="578"/>
+        <location filename="../src/SettingsView.cpp" line="290"/>
+        <location filename="../src/SettingsView.cpp" line="581"/>
         <source>Interface</source>
         <translation>界面</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="289"/>
-        <location filename="../src/SettingsView.cpp" line="619"/>
+        <location filename="../src/SettingsView.cpp" line="291"/>
+        <location filename="../src/SettingsView.cpp" line="622"/>
         <source>About</source>
         <translation>关于</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="381"/>
+        <location filename="../src/SettingsView.cpp" line="384"/>
         <source>Search</source>
         <translation>搜索</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="382"/>
+        <location filename="../src/SettingsView.cpp" line="385"/>
         <source>Startup</source>
         <translation>启动</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="389"/>
+        <location filename="../src/SettingsView.cpp" line="392"/>
         <source>Privacy</source>
         <translation>隐私</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="391"/>
+        <location filename="../src/SettingsView.cpp" line="394"/>
         <source>Clear</source>
         <translation>清空</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="393"/>
+        <location filename="../src/SettingsView.cpp" line="396"/>
         <source>App usage history used for search ranking</source>
         <translation>用于搜索排序的应用使用记录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="396"/>
+        <location filename="../src/SettingsView.cpp" line="399"/>
         <source>Clear usage history</source>
         <translation>清空使用记录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="397"/>
+        <location filename="../src/SettingsView.cpp" line="400"/>
         <source>Clear the record of how often each app is launched? Search results will no longer be ranked by usage frequency.</source>
         <translation>清空各应用的启动次数记录？搜索结果将不再按使用频次排序。</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="421"/>
+        <location filename="../src/SettingsView.cpp" line="424"/>
         <source>Installed plugins</source>
         <translation>已安装插件</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="423"/>
+        <location filename="../src/SettingsView.cpp" line="426"/>
         <source>Enable all</source>
         <translation>全部启用</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="424"/>
+        <location filename="../src/SettingsView.cpp" line="427"/>
         <source>Disable all</source>
         <translation>全部关闭</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="524"/>
+        <location filename="../src/SettingsView.cpp" line="527"/>
         <source>Enabled</source>
         <translation>启用</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="512"/>
+        <location filename="../src/SettingsView.cpp" line="515"/>
         <source>Global plugin hotkey</source>
         <translation>全局插件快捷键</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="811"/>
-        <source>%1 Settings</source>
-        <translation>%1 设置</translation>
-    </message>
-    <message>
-        <location filename="../src/SettingsView.cpp" line="541"/>
+        <location filename="../src/SettingsView.cpp" line="544"/>
         <source>Search subdirectories up to 3 levels</source>
         <translation>向下扫描最多 3 层子目录</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="589"/>
+        <location filename="../src/SettingsView.cpp" line="592"/>
         <source>Enable frosted glass</source>
         <translation>启用磨砂玻璃</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="599"/>
+        <location filename="../src/SettingsView.cpp" line="602"/>
         <source>Font</source>
         <translation>字体</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="291"/>
-        <location filename="../src/SettingsView.cpp" line="637"/>
+        <location filename="../src/SettingsView.cpp" line="293"/>
+        <location filename="../src/SettingsView.cpp" line="640"/>
         <source>Version %1</source>
         <translation>版本 %1</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="652"/>
-        <location filename="../src/SettingsView.cpp" line="657"/>
-        <location filename="../src/UiSnapshots.cpp" line="274"/>
+        <location filename="../src/SettingsView.cpp" line="655"/>
+        <location filename="../src/SettingsView.cpp" line="660"/>
         <source>Open Source Licenses</source>
         <translation>开源许可</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="667"/>
+        <location filename="../src/SettingsView.cpp" line="670"/>
         <source>Built with Qt and other open source components. Open the license list to read every notice.</source>
         <translation>由 Qt 等开源组件构建，打开许可清单可查看全部声明。</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="711"/>
+        <location filename="../src/SettingsView.cpp" line="715"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="712"/>
+        <location filename="../src/SettingsView.cpp" line="716"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="737"/>
-        <location filename="../src/SettingsView.cpp" line="789"/>
+        <location filename="../src/SettingsView.cpp" line="741"/>
+        <location filename="../src/SettingsView.cpp" line="793"/>
         <source>Shortcut unavailable</source>
         <translation>快捷键不可用</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="793"/>
+        <location filename="../src/SettingsView.cpp" line="797"/>
         <source>Action failed</source>
         <translation>操作失败</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="794"/>
+        <location filename="../src/SettingsView.cpp" line="798"/>
         <source>The application could not be closed. Save your changes and try again.</source>
         <translation>无法关闭此应用，请先保存修改，再重试。</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="648"/>
-        <location filename="../src/SettingsView.cpp" line="686"/>
-        <location filename="../src/SettingsView.cpp" line="692"/>
+        <location filename="../src/SettingsView.cpp" line="651"/>
+        <location filename="../src/SettingsView.cpp" line="689"/>
+        <location filename="../src/SettingsView.cpp" line="695"/>
         <source>Check for Updates</source>
         <translation>检查更新</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="687"/>
+        <location filename="../src/SettingsView.cpp" line="690"/>
         <source>TypeGo %1 is up to date.</source>
         <translation>TypeGo %1 已是最新版本。</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="692"/>
+        <location filename="../src/SettingsView.cpp" line="695"/>
         <source>Update check failed: %1</source>
         <translation>检查更新失败：%1</translation>
     </message>
@@ -1026,72 +1033,77 @@ Open Settings from the tray icon to choose another shortcut.</source>
         <translation>运行 shell 命令</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="184"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="185"/>
         <source>Enter a shell command</source>
         <translation>输入 shell 命令</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="184"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="185"/>
         <source>Run &quot;%1&quot;</source>
         <translation>运行“%1”</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="185"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="186"/>
         <source>Example: shell dir</source>
         <translation>示例：shell dir</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="185"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="186"/>
         <source>Press Enter to open the command output view</source>
         <translation>按 Enter 打开命令输出视图</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="240"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="241"/>
         <source>Choose the terminal command used to run shell queries. Use {cmd} where the typed command should be inserted.</source>
         <translation>选择用于执行 shell 查询的终端命令，用 {cmd} 标记要插入命令的位置。</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="246"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="247"/>
         <source>Command Prompt (cmd.exe /C)</source>
         <translation>命令提示符（cmd.exe /C）</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="254"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="256"/>
         <source>/C {cmd}</source>
         <translation>/C {cmd}</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="247"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="248"/>
         <source>PowerShell</source>
         <translation>PowerShell</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="248"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="249"/>
         <source>Git Bash</source>
         <translation>Git Bash</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="249"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="250"/>
         <source>Custom</source>
         <translation>自定义</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="253"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="255"/>
         <source>cmd.exe</source>
         <translation>cmd.exe</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="260"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="261"/>
+        <source>Terminal</source>
+        <translation>终端</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="265"/>
         <source>Preset</source>
         <translation>预设</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="261"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="267"/>
         <source>Program</source>
         <translation>程序</translation>
     </message>
     <message>
-        <location filename="../src/plugins/ShellPlugin.cpp" line="262"/>
+        <location filename="../src/plugins/ShellPlugin.cpp" line="269"/>
         <source>Arguments</source>
         <translation>参数</translation>
     </message>

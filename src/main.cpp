@@ -168,7 +168,7 @@ int main(int argc, char *argv[])
     });
 
     // 启动器承载宿主：所有功能界面都挂在启动器窗口内，不再各自开顶层窗口。
-    AppHost host(&pluginManager);
+    AppHost host(&pluginManager, &themeManager);
 
     MainWindow window(&launcher, &pluginManager, &host, &settings, &updater, &themeManager);
     QObject::connect(&launcher, &AppLauncher::pinStorageError, &window, [&window](const QString &message) {

@@ -1,17 +1,18 @@
 #include "AppHost.h"
 
+#include "PluginSettingsDialog.h"
 #include "plugins/IPlugin.h"
 #include "plugins/PluginManager.h"
 
 #include <QIcon>
 #include <QMetaObject>
-#include <QStackedWidget>
 #include <QVBoxLayout>
 #include <QWidget>
 
-AppHost::AppHost(PluginManager *manager, QObject *parent)
+AppHost::AppHost(PluginManager *manager, ThemeManager *themeManager, QObject *parent)
     : QObject(parent)
     , m_manager(manager)
+    , m_themeManager(themeManager)
 {
     m_container = new QWidget(nullptr, Qt::Widget);
     m_container->setObjectName(QStringLiteral("appHostArea"));
@@ -19,20 +20,14 @@ AppHost::AppHost(PluginManager *manager, QObject *parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
 
-    // 承载区只有两层：功能页面和它的设置子页。切换功能时复用同一块区域，
+    // 承载区只有一层：功能页面。切换功能时复用同一块区域，
     // 不为每个功能各开一个顶层窗口，启动器始终只有一个主窗口。
-    m_stack = new QStackedWidget(m_container);
-    m_appPage = new QWidget(m_stack);
-    m_settingsPage = new QWidget(m_stack);
+    // 插件设置是浮在承载区之上的模态弹窗，不在这里占位置。
+    m_appPage = new QWidget(m_container);
     m_appLayout = new QVBoxLayout(m_appPage);
     m_appLayout->setContentsMargins(0, 0, 0, 0);
     m_appLayout->setSpacing(0);
-    m_settingsLayout = new QVBoxLayout(m_settingsPage);
-    m_settingsLayout->setContentsMargins(0, 0, 0, 0);
-    m_settingsLayout->setSpacing(0);
-    m_stack->addWidget(m_appPage);
-    m_stack->addWidget(m_settingsPage);
-    layout->addWidget(m_stack);
+    layout->addWidget(m_appPage);
 
     connect(manager, &PluginManager::pluginDisabled, this, &AppHost::discard);
     // 插件自己请求关闭界面（保存完成、取消截屏等）走与返回键相同的离开检查。
@@ -53,6 +48,8 @@ AppHost::~AppHost()
 {
     // 打开器捕获了 this，析构前必须解除，否则设置页会在已销毁的宿主上回调。
     m_manager->setSettingsOpener({});
+    // 设置弹窗是模态的：宿主先走时必须收掉，否则应用会卡在模态状态里退不出去。
+    closeSettings();
     if (m_overlayWindow) {
         m_overlayWindow->hide();
         delete m_overlayWindow.data();
@@ -61,11 +58,8 @@ AppHost::~AppHost()
     // 容器被启动器放进堆叠页面时随启动器一起销毁；没人接手时由宿主兜底。
     if (m_container) delete m_container.data();
     m_container = nullptr;
-    m_stack = nullptr;
     m_appPage = nullptr;
-    m_settingsPage = nullptr;
     m_appLayout = nullptr;
-    m_settingsLayout = nullptr;
 }
 
 bool AppHost::open(const QString &command, const QString &args)
@@ -82,12 +76,13 @@ bool AppHost::open(const PluginInvocation &invocation)
     IPlugin *plugin = m_manager->plugin(invocation.keyword);
     if (!plugin) return false;
 
+    // 换功能时先收起还开着的设置弹窗：弹窗属于上一个功能，留着会挡住新界面。
+    closeSettings();
+
     // 同一功能已经在承载区里：只切换命令，界面留在原地。
     if (!m_command.isEmpty() && m_pluginId == invocation.pluginId) {
         plugin->activate(invocation);
         m_command = invocation.keyword;
-        closeSettings();
-        m_stack->setCurrentWidget(m_appPage);
         emit hostedChanged();
         return true;
     }
@@ -140,7 +135,6 @@ void AppHost::showPlugin(const PluginInvocation &invocation)
     m_command = invocation.keyword;
     m_pluginId = invocation.pluginId;
     m_appLayout->addWidget(view);
-    m_stack->setCurrentWidget(m_appPage);
     emit hostedChanged();
 }
 
@@ -189,14 +183,12 @@ void AppHost::releaseView()
 
 void AppHost::closeSettings()
 {
-    if (!m_settingsView) return;
-    QWidget *view = m_settingsView.data();
-    m_settingsView = nullptr;
+    if (!m_settingsDialog) return;
+    PluginSettingsDialog *dialog = m_settingsDialog.data();
+    m_settingsDialog = nullptr;
     m_settingsPluginId.clear();
-    m_settingsLayout->removeWidget(view);
-    view->deleteLater();
-    m_stack->setCurrentWidget(m_appPage);
-    emit hostedChanged();
+    // 弹窗关闭后自行销毁，设置内容跟着一起释放。
+    dialog->close();
 }
 
 void AppHost::closeOverlay()
@@ -211,8 +203,8 @@ void AppHost::closeOverlay()
 
 void AppHost::requestBack(PluginLeaveReason reason, std::function<void(bool)> completed)
 {
-    // 设置子页先退：设置即时生效，不需要保存检查。
-    if (m_settingsView) {
+    // 设置弹窗先退：设置即时生效，不需要保存检查。
+    if (m_settingsDialog) {
         closeSettings();
         if (completed) completed(true);
         return;
@@ -262,7 +254,7 @@ void AppHost::requestCloseAll(PluginLeaveReason reason, std::function<void(bool)
 void AppHost::discard(const QString &pluginId)
 {
     if (m_overlayWindow && m_overlayPluginId == pluginId) closeOverlay();
-    if (m_settingsView && m_settingsPluginId == pluginId) closeSettings();
+    if (m_settingsDialog && m_settingsPluginId == pluginId) closeSettings();
     if (m_pluginId == pluginId) {
         releaseView();
         emit hostedChanged();
@@ -274,17 +266,23 @@ bool AppHost::openSettings(const QString &pluginId)
     if (!m_manager->hasSettings(pluginId)) return false;
     const PluginDescriptor *descriptor = m_manager->descriptor(pluginId);
     if (!descriptor || descriptor->commands.isEmpty()) return false;
-    if (m_settingsView) closeSettings();
+    if (m_settingsDialog) closeSettings();
 
     QWidget *settings = m_manager->settingsWidgetForCommand(descriptor->commands.first().keyword);
     if (!settings) return false;
-    // 设置页由插件创建时不带父对象，这里挂到承载区的设置子页上。
-    settings->setParent(m_settingsPage);
-    m_settingsView = settings;
+
+    // 插件设置改成模态弹窗：承载区保持当前功能界面，弹窗浮在上层，关掉即回到原处。
+    auto *dialog = new PluginSettingsDialog(PluginSettingsDialog::settingsTitle(descriptor->id),
+                                             settings, m_themeManager, m_container->window());
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setHint(tr("Changes apply immediately"));
+    m_settingsDialog = dialog;
     m_settingsPluginId = pluginId;
-    m_settingsLayout->addWidget(settings);
-    m_stack->setCurrentWidget(m_settingsPage);
-    emit hostedChanged();
+    connect(dialog, &QObject::destroyed, this, [this]() {
+        m_settingsDialog = nullptr;
+        m_settingsPluginId.clear();
+    });
+    dialog->show();
     return true;
 }
 

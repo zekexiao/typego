@@ -1,8 +1,8 @@
 #include "ClipboardSettingsWidget.h"
 
+#include "PluginSettingsLayout.h"
+
 #include <QCheckBox>
-#include <QFormLayout>
-#include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
@@ -19,34 +19,45 @@ ClipboardSettingsWidget::ClipboardSettingsWidget(const Values &values, QWidget *
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(12);
 
-    auto *form = new QFormLayout;
-    form->setSpacing(16);
-    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-    m_maxItems = new QSpinBox(this);
+    // 历史：条数与清理放在同一张卡片里，相关设置不用在弹窗里来回找。
+    layout->addWidget(PluginSettingsLayout::createSection(tr("History"), this));
+    QVBoxLayout *historyLayout = nullptr;
+    auto *historyGroup = PluginSettingsLayout::createGroup(this, &historyLayout);
+    layout->addWidget(historyGroup);
+
+    m_maxItems = new QSpinBox(historyGroup);
     m_maxItems->setRange(10, 200);
     m_maxItems->setValue(qBound(10, values.maxItems, 200));
-    form->addRow(tr("History size"), m_maxItems);
+    // 数字输入框固定宽度：跟着标题一起拉伸会变成一条横贯弹窗的长条。
+    m_maxItems->setFixedWidth(96);
+    m_maxItems->setAlignment(Qt::AlignCenter);
+    PluginSettingsLayout::addRow(historyGroup, tr("History size"), m_maxItems);
 
-    m_captureText = new QCheckBox(tr("Record copied text"), this);
-    m_captureText->setChecked(values.captureText);
-    form->addRow(QString(), m_captureText);
-    m_captureImages = new QCheckBox(tr("Record copied images"), this);
-    m_captureImages->setChecked(values.captureImages);
-    form->addRow(QString(), m_captureImages);
-    m_captureFiles = new QCheckBox(tr("Record copied files"), this);
-    m_captureFiles->setChecked(values.captureFiles);
-    form->addRow(QString(), m_captureFiles);
-    layout->addLayout(form);
+    PluginSettingsLayout::addDivider(historyGroup);
 
-    auto *historyRow = new QHBoxLayout;
-    m_count = new QLabel(this);
+    m_count = new QLabel(historyGroup);
     m_count->setObjectName(QStringLiteral("muted"));
-    historyRow->addWidget(m_count, 1);
-    auto *clear = new QPushButton(tr("Clear history"), this);
+    auto *clear = new QPushButton(tr("Clear history"), historyGroup);
     clear->setObjectName(QStringLiteral("danger"));
-    historyRow->addWidget(clear);
-    layout->addLayout(historyRow);
-    layout->addStretch();
+    PluginSettingsLayout::addRow(historyGroup, m_count, clear);
+
+    // 记录内容：三个开关竖排，勾选状态一眼可见。
+    layout->addWidget(PluginSettingsLayout::createSection(tr("Recorded content"), this));
+    QVBoxLayout *captureLayout = nullptr;
+    auto *captureGroup = PluginSettingsLayout::createGroup(this, &captureLayout);
+    layout->addWidget(captureGroup);
+    captureLayout->setSpacing(8);
+
+    m_captureText = new QCheckBox(tr("Record copied text"), captureGroup);
+    m_captureText->setChecked(values.captureText);
+    captureLayout->addWidget(m_captureText);
+    m_captureImages = new QCheckBox(tr("Record copied images"), captureGroup);
+    m_captureImages->setChecked(values.captureImages);
+    captureLayout->addWidget(m_captureImages);
+    m_captureFiles = new QCheckBox(tr("Record copied files"), captureGroup);
+    m_captureFiles->setChecked(values.captureFiles);
+    captureLayout->addWidget(m_captureFiles);
+
     updateCount(values.count);
 
     connect(m_maxItems, &QSpinBox::valueChanged, this, [this](int value) {

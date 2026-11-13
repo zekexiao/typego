@@ -812,8 +812,8 @@ void SettingsView::openPluginSettings(const QString &cmd, const QString &setting
     QWidget *settingsWidget = m_pluginManager->settingsWidgetForCommand(cmd);
     if (!settingsWidget) return;
     // 未安装宿主打开器（如单测）时退回弹窗。
-    PluginSettingsDialog dialog(tr("%1 Settings").arg(cmd), settingsWidget, m_themeManager, this);
-    dialog.adjustSize();
+    PluginSettingsDialog dialog(PluginSettingsDialog::settingsTitle(cmd), settingsWidget,
+                                m_themeManager, this);
     dialog.exec();
 }
 

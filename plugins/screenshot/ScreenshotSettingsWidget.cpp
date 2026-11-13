@@ -1,10 +1,10 @@
 #include "ScreenshotSettingsWidget.h"
 
+#include "PluginSettingsLayout.h"
+
 #include <QCheckBox>
 #include <QDir>
 #include <QFileDialog>
-#include <QFormLayout>
-#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -25,49 +25,75 @@ ScreenshotSettingsWidget::ScreenshotSettingsWidget(const Values &values, QWidget
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(12);
 
-    auto *form = new QFormLayout;
-    form->setSpacing(16);
-    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    // 文件：保存目录单独一张卡片，路径输入框独占一行。
+    layout->addWidget(PluginSettingsLayout::createSection(tr("Files"), this));
+    QVBoxLayout *fileLayout = nullptr;
+    auto *fileGroup = PluginSettingsLayout::createGroup(this, &fileLayout);
+    layout->addWidget(fileGroup);
 
-    auto *dirRow = new QHBoxLayout;
-    m_saveDir = new QLineEdit(values.saveDir, this);
+    auto *dirRow = new QWidget(fileGroup);
+    dirRow->setObjectName(QStringLiteral("settingsRow"));
+    dirRow->setMinimumHeight(40);
+    auto *dirRowLayout = new QHBoxLayout(dirRow);
+    dirRowLayout->setContentsMargins(0, 0, 0, 0);
+    dirRowLayout->setSpacing(12);
+    auto *dirLabel = new QLabel(tr("Save folder"), dirRow);
+    dirLabel->setObjectName(QStringLiteral("settingLabel"));
+    m_saveDir = new QLineEdit(values.saveDir, dirRow);
     m_saveDir->setPlaceholderText(tr("Pictures\\TypeGo Screenshots"));
-    auto *browse = new QPushButton(tr("Browse..."), this);
-    dirRow->addWidget(m_saveDir, 1);
-    dirRow->addWidget(browse);
-    form->addRow(tr("Save folder"), dirRow);
+    auto *browse = new QPushButton(tr("Browse..."), dirRow);
+    browse->setAccessibleName(tr("Save folder"));
+    dirRowLayout->addWidget(dirLabel, 1);
+    dirRowLayout->addWidget(m_saveDir, 2);
+    dirRowLayout->addWidget(browse, 0, Qt::AlignVCenter);
+    fileLayout->addWidget(dirRow);
 
-    m_historyLimit = new QSpinBox(this);
+    // 历史：条数与清理放在同一张卡片。
+    layout->addWidget(PluginSettingsLayout::createSection(tr("History"), this));
+    QVBoxLayout *historyLayout = nullptr;
+    auto *historyGroup = PluginSettingsLayout::createGroup(this, &historyLayout);
+    layout->addWidget(historyGroup);
+
+    m_historyLimit = new QSpinBox(historyGroup);
     m_historyLimit->setRange(0, 200);
     m_historyLimit->setValue(qBound(0, values.historyLimit, 200));
     m_historyLimit->setToolTip(tr("0 disables screenshot history"));
-    form->addRow(tr("History size"), m_historyLimit);
+    // 数字输入框固定宽度：跟着标题一起拉伸会变成一条横贯弹窗的长条。
+    m_historyLimit->setFixedWidth(96);
+    m_historyLimit->setAlignment(Qt::AlignCenter);
+    PluginSettingsLayout::addRow(historyGroup, tr("History size"), m_historyLimit);
 
-    m_magnifier = new QCheckBox(tr("Show magnifier while selecting"), this);
+    PluginSettingsLayout::addDivider(historyGroup);
+
+    m_count = new QLabel(historyGroup);
+    m_count->setObjectName(QStringLiteral("muted"));
+    auto *clear = new QPushButton(tr("Clear history"), historyGroup);
+    clear->setObjectName(QStringLiteral("danger"));
+    PluginSettingsLayout::addRow(historyGroup, m_count, clear);
+
+    // 取景：放大镜开关和倍数放在一起。
+    layout->addWidget(PluginSettingsLayout::createSection(tr("Selection"), this));
+    QVBoxLayout *magnifierLayout = nullptr;
+    auto *magnifierGroup = PluginSettingsLayout::createGroup(this, &magnifierLayout);
+    layout->addWidget(magnifierGroup);
+    magnifierLayout->setSpacing(8);
+
+    m_magnifier = new QCheckBox(tr("Show magnifier while selecting"), magnifierGroup);
     m_magnifier->setChecked(values.magnifier);
-    form->addRow(QString(), m_magnifier);
+    magnifierLayout->addWidget(m_magnifier);
 
-    m_magnifierZoom = new QSpinBox(this);
+    m_magnifierZoom = new QSpinBox(magnifierGroup);
     m_magnifierZoom->setRange(2, 20);
     m_magnifierZoom->setValue(qBound(2, values.magnifierZoom, 20));
     m_magnifierZoom->setSuffix(tr("x"));
-    form->addRow(tr("Magnifier zoom"), m_magnifierZoom);
-    layout->addLayout(form);
-
-    auto *historyRow = new QHBoxLayout;
-    m_count = new QLabel(this);
-    m_count->setObjectName(QStringLiteral("muted"));
-    auto *clear = new QPushButton(tr("Clear history"), this);
-    clear->setObjectName(QStringLiteral("danger"));
-    historyRow->addWidget(m_count, 1);
-    historyRow->addWidget(clear);
-    layout->addLayout(historyRow);
+    m_magnifierZoom->setFixedWidth(96);
+    m_magnifierZoom->setAlignment(Qt::AlignCenter);
+    PluginSettingsLayout::addRow(magnifierGroup, tr("Magnifier zoom"), m_magnifierZoom);
 
     auto *hint = new QLabel(tr("Default shortcut: F1 (Ctrl+Z undo, Ctrl+S save, Enter copy, Ctrl+P pin)."), this);
     hint->setWordWrap(true);
     hint->setObjectName(QStringLiteral("muted"));
     layout->addWidget(hint);
-    layout->addStretch();
     updateCount(values.historyCount);
 
     connect(browse, &QPushButton::clicked, this, &ScreenshotSettingsWidget::browse);

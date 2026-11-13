@@ -26,9 +26,11 @@ typego_add_test(tst_pinyin tst_pinyin.cpp)
 typego_add_test(tst_calc tst_calc.cpp)
 typego_add_test(tst_convert tst_convert.cpp)
 typego_add_test(tst_plugin_manager tst_plugin_manager.cpp)
-# 承载宿主：功能界面挂在启动器承载区里，返回走保存检查，设置页是承载区子页。
+# 承载宿主：功能界面挂在启动器承载区里，返回走保存检查，设置是浮在承载区上的模态弹窗。
 typego_add_test(tst_app_host tst_app_host.cpp
-    ${CMAKE_SOURCE_DIR}/src/AppHost.cpp)
+    ${CMAKE_SOURCE_DIR}/src/AppHost.cpp
+    ${CMAKE_SOURCE_DIR}/src/PluginSettingsDialog.cpp)
+target_link_libraries(tst_app_host PRIVATE QWindowKit::Widgets)
 typego_add_test(tst_plugin_runtime tst_plugin_runtime.cpp)
 typego_add_test(tst_integrated_features tst_integrated_features.cpp
     ${CMAKE_SOURCE_DIR}/src/plugins/IntegratedFeatures.cpp)

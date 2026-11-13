@@ -137,6 +137,9 @@ if(WIN32)
     )
 endif()
 
+# 插件设置界面的公共排版件放在 plugins/ 下，内置插件和外部插件共用。
+target_include_directories(TypeGo PRIVATE ${CMAKE_SOURCE_DIR}/plugins)
+
 target_compile_options(TypeGo PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/utf-8>
 )
