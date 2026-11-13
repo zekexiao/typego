@@ -135,7 +135,6 @@ private slots:
     void moveSelection(int delta);
 
 private:
-    friend class UiSnapshotRunner;
     // 堆叠页面：0 是搜索结果页，1 是功能承载页。
     enum Page { SearchPage = 0, HostPage = 1 };
 

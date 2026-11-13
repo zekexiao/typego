@@ -488,6 +488,9 @@ CommandLineEdit::CommandLineEdit(QWidget *parent)
         , m_managementIcon(new ManagementIcon(this))
     {
         setObjectName(QStringLiteral("commandInput"));
+        // 输入框保持固定高度：窗口变高时多出来的空间交给结果列表，
+        // 输入框一旦跟着长，就会变成一大片空白。
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         auto *layout = new QHBoxLayout(this);
         layout->setContentsMargins(10, 3, 6, 3);
         layout->setSpacing(6);
@@ -1251,7 +1254,10 @@ void MainWindow::updateResultsLayout()
     m_resultsList->updateGeometry();
     if (QWidget *content = m_resultsList->parentWidget()) content->updateGeometry();
     layout()->activate();
-    m_resultsBaseHeight = sizeHint().height();
+    // 基础高度只按搜索页算：堆叠里还留着承载页（设置、功能界面），
+    // 它的尺寸提示比搜索页高得多，直接用整个窗口的尺寸提示会把基础高度算大，
+    // 回到搜索页时多出来的空间全被输入框吃掉，输入框被撑成一大片空白。
+    m_resultsBaseHeight = m_titleBar->sizeHint().height() + m_searchPage->sizeHint().height();
 
     const int resultsHeight = resultsHeightForWindow(m_resultsMaximumWindowHeight);
     if (resultsHeight > 0) {

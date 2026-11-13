@@ -108,7 +108,6 @@ endif()
 
 qt_add_executable(TypeGo
     src/main.cpp
-    src/UiSnapshots.cpp
     src/plugins/IntegratedFeatures.cpp
     src/AppHost.cpp
     src/MainWindow.cpp

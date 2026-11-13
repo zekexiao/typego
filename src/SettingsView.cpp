@@ -256,7 +256,9 @@ SettingsView::SettingsView(Settings *settings, PluginManager *pluginManager, Glo
     setObjectName(QStringLiteral("settingsView"));
 
     auto *columns = new QHBoxLayout(this);
-    columns->setContentsMargins(0, 0, 0, 0);
+    // 整个设置界面离窗口边缘留一圈空隙，侧栏卡片和内容卡片不再贴着窗口边。
+    // 右侧只留 4px：内容区自己还要给滚动条让出 8px，两边加起来同样是 12px。
+    columns->setContentsMargins(12, 12, 4, 12);
     columns->setSpacing(16);
 
     auto *sidebar = new QFrame;
@@ -318,8 +320,9 @@ SettingsView::SettingsView(Settings *settings, PluginManager *pluginManager, Glo
         auto *body = new QWidget(scroll);
         body->setObjectName(QStringLiteral("settingsPage"));
         auto *layout = new QVBoxLayout(body);
-        // 与操作栏共同保留紧凑间距，避免底部出现重复留白。
-        layout->setContentsMargins(0, 2, 8, 8);
+        // 左右不再重复留白：外层已经统一留出边距，这里只补一点上边距，
+        // 右侧 8px 留给滚动条，滚动时内容不会和滚动条挤在一起。
+        layout->setContentsMargins(0, 4, 8, 8);
         layout->setSpacing(8);
         auto *heading = new QLabel(title);
         heading->setObjectName(QStringLiteral("pageTitle"));
@@ -705,7 +708,8 @@ SettingsView::SettingsView(Settings *settings, PluginManager *pluginManager, Glo
     auto *footer = new QFrame;
     footer->setObjectName(QStringLiteral("settingsFooter"));
     auto *footerLayout = new QHBoxLayout(footer);
-    footerLayout->setContentsMargins(0, 6, 8, 0);
+    // 按钮与内容卡片右对齐；下边距留 0，底部收口交给外层的统一边距。
+    footerLayout->setContentsMargins(0, 8, 8, 0);
     footerLayout->setSpacing(0);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Save)->setText(tr("Save"));
