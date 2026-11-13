@@ -47,7 +47,8 @@ PluginSettingsDialog::PluginSettingsDialog(const QString &title, QWidget *conten
     titleBar->setObjectName(QStringLiteral("windowTitleBar"));
     titleBar->setFixedHeight(TitleBarHeight);
     auto *titleLayout = new QHBoxLayout(titleBar);
-    titleLayout->setContentsMargins(12, 0, 12, 0);
+    // 关闭键贴着窗口右边缘，和系统标题栏的观感一致；左边留 12px 让标题不贴边。
+    titleLayout->setContentsMargins(12, 0, 0, 0);
     auto *titleLabel = new QLabel(title, titleBar);
     titleLabel->setObjectName(QStringLiteral("windowTitle"));
     titleLayout->addWidget(titleLabel);

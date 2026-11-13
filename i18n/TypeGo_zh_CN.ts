@@ -641,14 +641,14 @@ Open Settings from the tray icon to choose another shortcut.</source>
 <context>
     <name>PluginSettingsDialog</name>
     <message>
-        <location filename="../src/PluginSettingsDialog.cpp" line="57"/>
         <location filename="../src/PluginSettingsDialog.cpp" line="58"/>
-        <location filename="../src/PluginSettingsDialog.cpp" line="117"/>
+        <location filename="../src/PluginSettingsDialog.cpp" line="59"/>
+        <location filename="../src/PluginSettingsDialog.cpp" line="118"/>
         <source>Close</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location filename="../src/PluginSettingsDialog.cpp" line="137"/>
+        <location filename="../src/PluginSettingsDialog.cpp" line="138"/>
         <source>%1 Settings</source>
         <translation>%1 设置</translation>
     </message>
