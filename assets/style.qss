@@ -786,16 +786,21 @@ QPushButton#primary:disabled { background: @INSET@; color: @PLACEHOLDER@; border
 QPushButton#danger:disabled { color: @PLACEHOLDER@; border-color: @BORDER@; background: @INSET@; }
 QPushButton#windowCloseButton:focus { border: 1px solid @BORDER_FOCUS@; }
 
-/* 插件表单和原生子控件共享宿主视觉，单元格编辑器仍保持紧凑。 */
-QAbstractSpinBox { min-height: 22px; padding: 4px 10px; background: @GLASS_SURFACE@; color: @TEXT@; border: 1px solid @BORDER@; border-radius: 10px; selection-background-color: @ACCENT_FILL@; selection-color: white; }
+/* 插件表单和原生子控件共享宿主视觉，单元格编辑器仍保持紧凑。
+   竖向 padding 用 2px 而不是输入框的 4px：QAbstractSpinBox 的内容区比 QLineEdit 高 4px，
+   4px 会让它比同一行的文本框和按钮高出一截（36 对 32），2px 才对齐到 32px。 */
+QAbstractSpinBox { min-height: 22px; padding: 2px 10px; background: @GLASS_SURFACE@; color: @TEXT@; border: 1px solid @BORDER@; border-radius: 10px; selection-background-color: @ACCENT_FILL@; selection-color: white; }
 QAbstractSpinBox:focus { border-color: @BORDER_FOCUS@; }
 QAbstractSpinBox QLineEdit, QAbstractSpinBox QLineEdit:focus { min-height: 0; padding: 0; background: transparent; border: none; }
-/* 上下按钮必须显式声明,否则 Qt 会用原生小箭头渲染,和圆角边框冲突 */
-QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { width: 20px; margin-right: 4px; border: none; background: transparent; }
+/* 上下按钮必须显式声明位置和宽度,否则 Qt 会把两个箭头并排放在右侧,和圆角边框冲突。
+   高度交给 Qt 均分（32px 内容区各 15px），箭头缩到 10px 才放得下。 */
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { subcontrol-origin: padding; width: 20px; margin-right: 2px; border: none; background: transparent; }
+QAbstractSpinBox::up-button { subcontrol-position: top right; }
+QAbstractSpinBox::down-button { subcontrol-position: bottom right; }
 QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover { background: @HOVER@; border-radius: 6px; }
 QAbstractSpinBox::up-button:pressed, QAbstractSpinBox::down-button:pressed { background: @SURFACE_PRESSED@; }
-QAbstractSpinBox::up-arrow { image: url(:/assets/spin-up.svg); width: 12px; height: 12px; }
-QAbstractSpinBox::down-arrow { image: url(:/assets/spin-down.svg); width: 12px; height: 12px; }
+QAbstractSpinBox::up-arrow { image: url(:/assets/spin-up.svg); width: 10px; height: 10px; }
+QAbstractSpinBox::down-arrow { image: url(:/assets/spin-down.svg); width: 10px; height: 10px; }
 QLineEdit:disabled, QComboBox:disabled, QAbstractSpinBox:disabled { color: @PLACEHOLDER@; background: @INSET@; }
 QToolButton { padding: 6px; background: transparent; color: @TEXT@; border: 1px solid transparent; border-radius: 8px; }
 QToolButton:hover { background: @HOVER@; }
