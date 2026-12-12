@@ -1,5 +1,25 @@
 # TypeGo 更新日志
 
+## 1.14 - 2026-12-12
+
+### 中文
+
+- 新增内置待办清单，输入“待办”或“todo”即可添加任务、设置优先级和截止日期，删除前会在任务旁确认
+- 新增 Ubuntu 64 位 DEB 安装包。Linux 文件搜索优先使用 fd，未安装时自动改用 find
+- 加快应用搜索，减少输入时的字符串复制和内存分配。拼音字典改为编译时生成，保留全部 6,763 个汉字的读音
+- 优化 Windows 应用图标提取，支持通过应用执行别名启动的程序
+- 启动器和设置页布局更紧凑，插件设置在当前窗口上方弹出
+- 在“设置”的“关于”页直接查看开源组件及许可全文，首次打开该页时才加载
+
+### English
+
+- Type “todo” to open the new built-in task list. Set priorities and due dates, and confirm deletions next to the task
+- Added a 64-bit Ubuntu DEB package. File search on Linux uses fd when available and falls back to find
+- Made app search faster by reducing string copies and memory allocations while typing. The pinyin dictionary now builds at compile time and retains all 6,763 character readings
+- Improved Windows icon extraction for apps launched through execution aliases
+- Made the launcher and settings more compact. Plugin settings now open in a dialog over the current window
+- Read open source licenses directly in Settings under About. The list and license text load when you first open the page
+
 ## 1.13 - 2026-11-02
 
 ### 中文
