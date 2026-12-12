@@ -1,41 +1,17 @@
 #include "AppMatcher.h"
 
-#include "utils/PinyinConverter.h"
+#include <algorithm>
 
 namespace AppMatcher {
 
 namespace {
 
-// 名称按非字母数字切词：标点、空格、下划线都是边界，连续汉字算一个词。
-QStringList tokenize(const QString &lowerName)
+// 字符共享低 6 位时可能误命中，只用来排除一定不匹配的条目。
+quint64 characterMask(QStringView text)
 {
-    QStringList tokens;
-    QString current;
-    for (const QChar &character : lowerName) {
-        if (character.isLetterOrNumber()) {
-            current.append(character);
-            continue;
-        }
-        if (!current.isEmpty()) {
-            tokens.append(current);
-            current.clear();
-        }
-    }
-    if (!current.isEmpty()) tokens.append(current);
-    return tokens;
-}
-
-// 名称是否含汉字。拼音与首字母键只对含汉字的名称有意义：
-// 纯英文名的拼音转换结果就是它的小写形式，留着会让「名称包含」被抬成「拼音包含」，
-// 还白白多存两份重复字符串。
-bool containsHan(const QString &name)
-{
-    for (const QChar &character : name) {
-        const ushort code = character.unicode();
-        // 基本区 U+4E00–U+9FFF 与扩展 A U+3400–U+4DBF 覆盖常见应用名。
-        if (code >= 0x3400 && code <= 0x9FFF) return true;
-    }
-    return false;
+    quint64 mask = 0;
+    for (QChar c : text) mask |= quint64(1) << (c.unicode() & 63);
+    return mask;
 }
 
 } // namespace
@@ -46,52 +22,52 @@ Entry buildEntry(const QString &name, const QString &path, const QString &desc)
     entry.lowerName = name.toLower();
     entry.lowerDesc = desc.toLower();
     entry.lowerPath = path.toLower();
-    entry.tokens = tokenize(entry.lowerName);
-
-    if (containsHan(name)) {
-        const PinyinConverter &converter = PinyinConverter::instance();
-        entry.pinyin = converter.toPinyin(name);
-        entry.acronym = converter.toAcronym(name);
+    if (std::any_of(name.begin(), name.end(), [](QChar c) {
+        return c.unicode() >= 0x3400 && c.unicode() <= 0x9FFF;
+    })) {
+        entry.pinyin = PinyinConverter::convert(name);
     }
+    // 首字母的每个字符都出现在全拼里。
+    entry.characters = characterMask(entry.lowerName) | characterMask(entry.lowerDesc)
+                       | characterMask(entry.pinyin.full);
     return entry;
 }
 
-Match evaluate(const Entry &entry, const QString &query)
+Query::Query(const QString &text)
+    : query(text.trimmed().toLower())
+    , characters(characterMask(query))
+    , singleToken(std::all_of(query.cbegin(), query.cend(), [](QChar c) { return c.isLetterOrNumber(); }))
 {
-    Match match;
-    if (query.isEmpty()) {
-        // 空查询不过滤、不打分，交给调用方保持索引顺序。
-        match.matched = true;
-        return match;
-    }
+}
 
-    int best = 0;
-    auto apply = [&best](bool hit, int score) {
-        if (hit && score > best) best = score;
-    };
+Match Query::evaluate(const Entry &entry) const
+{
+    if (query.isEmpty()) return {true, 0};
+    if (characters & ~entry.characters) return {};
 
     const QString &name = entry.lowerName;
-    apply(name == query, ExactName);
-    apply(name.startsWith(query), NamePrefix);
-    apply(name.contains(query), NameContains);
-    for (const QString &token : entry.tokens) {
-        apply(token.startsWith(query), TokenPrefix);
+    const auto pos = name.indexOf(query);
+    if (pos == 0) return {true, name.size() == query.size() ? ExactName : NamePrefix};
+
+    // 直接检查命中位置的词边界，避免为每个应用拆分并保存一份词表。
+    if (pos > 0 && singleToken) {
+        for (auto i = pos; i >= 0; i = name.indexOf(query, i + 1))
+            if (!name.at(i - 1).isLetterOrNumber()) return {true, TokenPrefix};
     }
 
-    apply(entry.lowerDesc.startsWith(query), DescPrefix);
-    apply(entry.lowerDesc.contains(query), DescContains);
-
-    // 单字符查询不参与拼音与首字母匹配：一个字母能命中上百条，噪声远大于收益。
-    if (query.size() >= 2) {
-        apply(entry.pinyin.startsWith(query), PinyinPrefix);
-        apply(entry.pinyin.contains(query), PinyinContains);
-        apply(entry.acronym.startsWith(query), AcronymPrefix);
-        apply(entry.acronym.contains(query), AcronymContains);
+    if (query.size() >= 2 && !entry.pinyin.full.isEmpty()) {
+        const auto full = entry.pinyin.full.indexOf(query);
+        if (full == 0) return {true, PinyinPrefix};
+        const auto initials = entry.pinyin.initials.indexOf(query);
+        if (initials == 0) return {true, AcronymPrefix};
+        if (full > 0) return {true, PinyinContains};
+        if (initials > 0) return {true, AcronymContains};
     }
 
-    match.matched = best > 0;
-    match.score = best;
-    return match;
+    if (pos > 0) return {true, NameContains};
+    const auto desc = entry.lowerDesc.indexOf(query);
+    if (desc < 0) return {};
+    return {true, desc == 0 ? DescPrefix : DescContains};
 }
 
 bool ranksBefore(const Entry &a, const RankKey &ka, const Entry &b, const RankKey &kb)

@@ -13,11 +13,15 @@
 
 class Settings;
 
-struct AppItem {
+struct AppInfo {
     QString name;
     QString path;
     QString desc;
     QString iconPath;
+    QVariantMap toMap() const;
+};
+
+struct AppItem : AppInfo {
     AppMatcher::Entry match;   // 扫描期构造好的匹配键，搜索时只读
 };
 
@@ -31,7 +35,7 @@ public:
     AppLauncher(Settings *settings, const QString &dataDirectory,
                 QList<AppItem> apps, QObject *parent = nullptr);
 
-    Q_INVOKABLE QVariantList search(const QString &query);
+    QList<AppInfo> search(const QString &query) const;
     Q_INVOKABLE bool launch(const QString &path);
     bool isScanning() const { return !m_scanReady || m_scanning; }
 

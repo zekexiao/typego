@@ -17,8 +17,10 @@ public:
     QString command() const override { return QStringLiteral("app"); }
     QString description() const override { return tr("Search and launch applications"); }
     QVariantList query(const QString &args) override;
+    PluginQueryResult query(const PluginQueryRequest &request) override;
     PluginExecutionResult execute(const PluginInvocation &invocation) override;
 
 private:
+    QVariantList queryApps(const QString &args, qsizetype limit);
     AppLauncher *m_launcher;
 };

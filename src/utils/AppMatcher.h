@@ -1,7 +1,7 @@
 #pragma once
 
 #include <QString>
-#include <QStringList>
+#include "PinyinConverter.h"
 
 // 应用搜索的匹配键构造与打分规则。
 // 纯逻辑、只依赖名称/路径/描述字符串，因此放在 typego_core 里可以脱离索引和界面测试。
@@ -26,9 +26,8 @@ enum Score : int {
 struct Entry {
     QString lowerName;
     QString lowerDesc;
-    QString pinyin;    // 仅含汉字的名称才建；非汉字字符按小写原样参与
-    QString acronym;   // 仅含汉字的名称才建，取拼音首字母
-    QStringList tokens; // 名称按非字母数字切分后的小写词
+    PinyinConverter::Keys pinyin; // 仅含汉字的名称才建
+    quint64 characters = 0;       // 所有可搜索字段的字符掩码
     QString lowerPath; // 不参与匹配，仅用于同分时保证排序稳定
 };
 
@@ -49,9 +48,18 @@ struct RankKey {
 /// 由原始名称、路径、描述构造匹配键。
 Entry buildEntry(const QString &name, const QString &path, const QString &desc);
 
-/// 计算单个条目对查询的匹配强度；query 必须已去空白并转小写。
-/// 空查询视为匹配且分数为 0，调用方应在空查询时跳过排序以保持索引顺序。
-Match evaluate(const Entry &entry, const QString &query);
+// 每次搜索只规范化一次查询，复用字符掩码和分词判断。
+class Query {
+public:
+    explicit Query(const QString &text);
+    bool isEmpty() const { return query.isEmpty(); }
+    Match evaluate(const Entry &entry) const;
+
+private:
+    QString query;
+    quint64 characters;
+    bool singleToken;
+};
 
 /// 字典序比较：档位降序 → 次数降序 → 最近使用降序 → 名称长度升序 → 名称升序 → 路径升序。
 /// 必须构成严格弱序，否则排序结果会随输入抖动。

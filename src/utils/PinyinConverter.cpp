@@ -1,61 +1,53 @@
 #include "PinyinConverter.h"
-#include <QHash>
-#include <QChar>
+
+#include <iterator>
 
 namespace {
 
+struct Group {
+    QStringView syllable;
+    const char16_t *characters;
+};
+
+constexpr Group groups[] = {
+    {u"", u""}, // 未收录的字符对应下标 0
 #include "PinyinDict.inc"
+};
+
+// 编译期把同音字组展开为只读索引，启动时不再构造哈希表。
+constexpr char16_t firstHan = 0x4E00;
+struct Index {
+    quint16 group[0xA000 - firstHan]{};
+
+    constexpr Index()
+    {
+        for (quint16 i = 1; i < std::size(groups); ++i)
+            for (auto p = groups[i].characters; *p; ++p)
+                group[*p - firstHan] = i;
+    }
+};
+constexpr Index indexByHan;
 
 } // namespace
 
-PinyinConverter &PinyinConverter::instance()
+PinyinConverter::Keys PinyinConverter::convert(QStringView text)
 {
-    static PinyinConverter inst;
-    return inst;
-}
-
-PinyinConverter::PinyinConverter()
-{
-}
-
-QString PinyinConverter::toPinyin(const QString &text) const
-{
-    QString result;
-    result.reserve(text.length() * 4);
-    for (const QChar &c : text) {
-        uint uc = c.unicode();
-        // Handle surrogate pairs for characters outside BMP
-        if (c.isHighSurrogate()) {
-            continue; // Will be handled with low surrogate
-        }
-        if (c.isLowSurrogate()) {
-            continue; // Skip, already processed or not paired
-        }
-        auto it = PINYIN_DICT.find(uc);
-        if (it != PINYIN_DICT.end()) {
-            result.append(it.value());
+    Keys keys;
+    keys.full.reserve(text.size() * 4);
+    keys.initials.reserve(text.size());
+    for (QChar c : text) {
+        if (c.isSurrogate()) continue;
+        const unsigned offset = c.unicode() - firstHan;
+        const auto id = offset < std::size(indexByHan.group) ? indexByHan.group[offset] : 0;
+        if (id) {
+            const QStringView syllable = groups[id].syllable;
+            keys.full.append(syllable);
+            keys.initials.append(syllable.front());
         } else {
-            result.append(c.toLower());
+            const QChar lower = c.toLower();
+            keys.full.append(lower);
+            if (c.isLetter()) keys.initials.append(lower);
         }
     }
-    return result;
-}
-
-QString PinyinConverter::toAcronym(const QString &text) const
-{
-    QString result;
-    result.reserve(text.length());
-    for (const QChar &c : text) {
-        uint uc = c.unicode();
-        if (c.isHighSurrogate() || c.isLowSurrogate()) {
-            continue;
-        }
-        auto it = PINYIN_DICT.find(uc);
-        if (it != PINYIN_DICT.end()) {
-            result.append(it.value().at(0));
-        } else if (c.isLetter()) {
-            result.append(c.toLower());
-        }
-    }
-    return result;
+    return keys;
 }

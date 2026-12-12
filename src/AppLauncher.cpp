@@ -66,13 +66,13 @@ AppLauncher::AppLauncher(Settings *settings, QObject *parent)
 
 static AppItem makeAppItem(const QString &name, const QString &path, const QString &desc, const QString &iconPath = "")
 {
-    AppItem item;
-    item.name = name;
-    item.path = path;
-    item.desc = desc;
-    item.iconPath = iconPath;
-    item.match = AppMatcher::buildEntry(name, path, desc);
-    return item;
+    return {{name, path, desc, iconPath}, AppMatcher::buildEntry(name, path, desc)};
+}
+
+QVariantMap AppInfo::toMap() const
+{
+    return {{QStringLiteral("name"), name}, {QStringLiteral("path"), path},
+            {QStringLiteral("desc"), desc}, {QStringLiteral("icon"), iconPath}};
 }
 
 AppLauncher::AppLauncher(Settings *settings, const QString &dataDirectory,
@@ -187,9 +187,9 @@ bool AppLauncher::shouldHideEntry(const QString &name, const QString &path)
         || text.contains(QStringLiteral("卸载"));
 }
 
-QVariantList AppLauncher::search(const QString &query)
+QList<AppInfo> AppLauncher::search(const QString &query) const
 {
-    const QString q = query.trimmed().toLower();
+    const AppMatcher::Query q(query);
 
     // 命中集合带着排序键一起排，键与条目必须同生命周期，不能拆成两个并行数组。
     // 比较器会被调用 O(n log n) 次，频次在填充时一次查好，不在比较器里查哈希表。
@@ -200,38 +200,27 @@ QVariantList AppLauncher::search(const QString &query)
     QVector<Hit> hits;
     hits.reserve(m_apps.size());
 
+    for (const AppItem &app : m_apps) {
+        const auto match = q.evaluate(app.match);
+        if (!match.matched) continue;
+        const auto usage = m_usage.find(app.match.lowerPath);
+        hits.append(Hit{&app, {match.score, usage.count, usage.lastUsed}});
+    }
     if (q.isEmpty()) {
-        // 空输入按使用频次稳定排序：常用在前，未使用过的条目保持索引原序
-        //（内置项在前，其后按扫描目录顺序），不引入名称字典序。
-        for (const AppItem &app : m_apps) {
-            const AppUsageStore::Usage usage = m_usage.find(app.match.lowerPath);
-            hits.append(Hit{&app, {0, usage.count, usage.lastUsed}});
-        }
+        // 未使用过的条目保持索引原序。
         std::stable_sort(hits.begin(), hits.end(), [](const Hit &a, const Hit &b) {
             return AppMatcher::usageRanksBefore(a.key, b.key);
         });
     } else {
-        for (const AppItem &app : m_apps) {
-            const AppMatcher::Match match = AppMatcher::evaluate(app.match, q);
-            if (!match.matched) continue;
-            const AppUsageStore::Usage usage = m_usage.find(app.match.lowerPath);
-            hits.append(Hit{&app, {match.score, usage.count, usage.lastUsed}});
-        }
         std::sort(hits.begin(), hits.end(), [](const Hit &a, const Hit &b) {
             return AppMatcher::ranksBefore(a.item->match, a.key, b.item->match, b.key);
         });
     }
 
-    QVariantList results;
+    // 结果只共享展示用的字符串，重新扫描后仍然有效。
+    QList<AppInfo> results;
     results.reserve(hits.size());
-    for (const Hit &hit : hits) {
-        QVariantMap m;
-        m[QStringLiteral("name")] = hit.item->name;
-        m[QStringLiteral("path")] = hit.item->path;
-        m[QStringLiteral("desc")] = hit.item->desc;
-        m[QStringLiteral("icon")] = hit.item->iconPath;
-        results.append(m);
-    }
+    for (const Hit &hit : hits) results.append(*hit.item);
     return results;
 }
 

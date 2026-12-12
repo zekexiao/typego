@@ -1,5 +1,7 @@
 ﻿#include "AppPlugin.h"
 #include <QVariantMap>
+#include <limits>
+#include <utility>
 
 AppPlugin::AppPlugin(AppLauncher *launcher, QObject *parent)
     : IPlugin(parent)
@@ -9,18 +11,29 @@ AppPlugin::AppPlugin(AppLauncher *launcher, QObject *parent)
 
 QVariantList AppPlugin::query(const QString &args)
 {
-    if (!m_launcher) return QVariantList();
+    return queryApps(args, std::numeric_limits<qsizetype>::max());
+}
 
-    QVariantList results = m_launcher->search(args);
-    // Add an executable plugin action to each launcher result.
-    for (int i = 0; i < results.size(); ++i) {
-        QVariantMap item = results[i].toMap();
-        QVariantMap action;
-        action["type"] = QStringLiteral("launch");
-        action["data"] = item.value("path").toString();
-        action["plugin"] = command();
-        item["action"] = action;
-        results[i] = item;
+PluginQueryResult AppPlugin::query(const PluginQueryRequest &request)
+{
+    return {request.id, queryApps(request.invocation.arguments, request.limit)};
+}
+
+QVariantList AppPlugin::queryApps(const QString &args, qsizetype limit)
+{
+    if (!m_launcher || limit <= 0) return {};
+    const auto apps = m_launcher->search(args);
+    const auto count = qMin(limit, apps.size());
+    QVariantList results;
+    results.reserve(count);
+    for (qsizetype i = 0; i < count; ++i) {
+        const AppInfo &app = apps.at(i);
+        QVariantMap item = app.toMap();
+        item.insert(QStringLiteral("action"), QVariantMap{
+            {QStringLiteral("type"), QStringLiteral("launch")},
+            {QStringLiteral("data"), app.path},
+            {QStringLiteral("plugin"), command()}});
+        results.append(std::move(item));
     }
     return results;
 }

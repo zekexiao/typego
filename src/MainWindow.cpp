@@ -179,31 +179,23 @@ public:
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override
     {
-        return parent.isValid() ? 0 : qMin(m_visibleCount, m_results.size());
+        return parent.isValid() ? 0 : m_visibleCount;
     }
 
     QVariant data(const QModelIndex &index, int role) const override
     {
         if (!index.isValid() || index.row() < 0 || index.row() >= rowCount()) return QVariant();
-        const QVariantMap item = m_results.at(index.row()).toMap();
-        if (role == Qt::DisplayRole) {
-            const QString title = titleOf(item);
-            const QString subtitle = subtitleOf(item);
-            return subtitle.isEmpty() ? title : title + QStringLiteral("\n") + subtitle;
-        }
-        if (role == TitleRole) {
-            return titleOf(item);
-        }
-        if (role == SubtitleRole) {
-            return subtitleOf(item);
-        }
-        if (role == Qt::ToolTipRole) {
-            const QString title = titleOf(item);
-            const QString subtitle = subtitleOf(item);
+        const AppInfo *app = m_apps.isEmpty() ? nullptr : &m_apps.at(index.row());
+        const QVariantMap item = app ? QVariantMap{} : m_results.at(index.row()).toMap();
+        if (role == TitleRole) return app ? app->name : titleOf(item);
+        if (role == SubtitleRole) return app ? app->desc : subtitleOf(item);
+        if (role == Qt::DisplayRole || role == Qt::ToolTipRole) {
+            const QString title = app ? app->name : titleOf(item);
+            const QString subtitle = app ? app->desc : subtitleOf(item);
             return subtitle.isEmpty() ? title : title + QStringLiteral("\n") + subtitle;
         }
         if (role == Qt::DecorationRole) {
-            const QString iconPath = item.value(QStringLiteral("icon")).toString();
+            const QString iconPath = app ? app->iconPath : item.value(QStringLiteral("icon")).toString();
             if (!iconPath.isEmpty()) {
                 if (const QIcon *icon = m_icons.object(iconPath)) return *icon;
                 const QIcon icon(iconPath);
@@ -211,12 +203,12 @@ public:
                 return icon;
             }
 
-            const QString localPath = localPathOf(item);
+            const QString localPath = app ? app->path : localPathOf(item);
             if (localPath.isEmpty()) return QVariant();
             if (const QIcon *icon = m_icons.object(localPath)) return *icon;
             scheduleIconLoad(localPath);
         }
-        if (role == Qt::UserRole) return item;
+        if (role == Qt::UserRole) return app ? app->toMap() : item;
         return QVariant();
     }
 
@@ -234,7 +226,7 @@ public:
 
     bool hasMore() const
     {
-        return m_visibleCount < m_results.size();
+        return m_visibleCount < totalCount();
     }
 
     void fetchNextBatch()
@@ -242,29 +234,27 @@ public:
         if (!hasMore()) return;
 
         const int first = m_visibleCount;
-        const int count = qMin(ResultsFetchBatchSize, m_results.size() - m_visibleCount);
+        const int count = qMin(ResultsFetchBatchSize, totalCount() - m_visibleCount);
         beginInsertRows(QModelIndex(), first, first + count - 1);
         m_visibleCount += count;
         endInsertRows();
     }
 
-    void setResults(const QVariantList &results)
+    void setResults(const QVariantList &results, const QList<AppInfo> &apps)
     {
+        Q_ASSERT(results.isEmpty() || apps.isEmpty());
         beginResetModel();
         m_results = results;
-        m_visibleCount = qMin(InitialVisibleResults, m_results.size());
+        m_apps = apps;
+        m_visibleCount = qMin(InitialVisibleResults, totalCount());
         m_iconQueue.clear();
         m_queuedIcons.clear();
         endResetModel();
     }
 
-    QVariantMap itemAt(int row) const
-    {
-        if (row < 0 || row >= rowCount()) return QVariantMap();
-        return m_results.at(row).toMap();
-    }
-
 private:
+    qsizetype totalCount() const { return m_apps.isEmpty() ? m_results.size() : m_apps.size(); }
+
     void scheduleIconLoad(const QString &path) const
     {
         if (m_icons.contains(path) || m_pendingIcons.contains(path) || m_queuedIcons.contains(path)) return;
@@ -290,7 +280,9 @@ private:
                 self->m_icons.insert(path, new QIcon(iconPath));
                 if (!iconPath.isEmpty()) {
                     for (int row = 0; row < self->rowCount(); ++row) {
-                        if (localPathOf(self->m_results.at(row).toMap()) == path) {
+                        const auto localPath = self->m_apps.isEmpty()
+                            ? localPathOf(self->m_results.at(row).toMap()) : self->m_apps.at(row).path;
+                        if (localPath == path) {
                             const QModelIndex idx = self->index(row, 0);
                             emit self->dataChanged(idx, idx, {Qt::DecorationRole});
                         }
@@ -303,6 +295,7 @@ private:
     }
 
     QVariantList m_results;
+    QList<AppInfo> m_apps;
     int m_visibleCount = 0;
     QString m_iconCacheDir;
     mutable QCache<QString, QIcon> m_icons{256};
@@ -774,8 +767,8 @@ MainWindow::MainWindow(AppLauncher *launcher, PluginManager *pluginManager, AppH
         setResults(result.items);
         // 按结果身份保留选择，异步更新不应把用户拉回第一项。
         const QVariant stableId = selected.value(QStringLiteral("id"));
-        for (int index = 0; index < m_results.size(); ++index) {
-            const QVariantMap item = m_results.at(index).toMap();
+        for (int index = 0; index < result.items.size(); ++index) {
+            const QVariantMap item = result.items.at(index).toMap();
             if ((stableId.isValid() && item.value(QStringLiteral("id")) == stableId)
                 || (!stableId.isValid() && item == selected)) {
                 while (index >= m_resultsModel->rowCount() && m_resultsModel->hasMore()) m_resultsModel->fetchNextBatch();
@@ -986,6 +979,7 @@ void MainWindow::performSearch()
     m_lastSearchText = text;
     const QString trimmed = text.trimmed();
     QVariantList results;
+    QList<AppInfo> apps;
     m_commandMode = false;
     m_currentCmd.clear();
 
@@ -1008,10 +1002,11 @@ void MainWindow::performSearch()
         m_activeQueryId = reply.id;
         results = reply.items;
     } else if (!trimmed.isEmpty() || m_settings->showAllAppsWhenSearchEmpty()) {
-        results = m_launcher->search(text);
+        apps = m_launcher->search(text);
     }
 
-    if (results.isEmpty() && !trimmed.isEmpty() && m_launcher->isScanning()
+    const bool needsFallback = apps.isEmpty() && results.isEmpty() && !trimmed.isEmpty();
+    if (needsFallback && m_launcher->isScanning()
         && (!m_commandMode || m_currentCmd == QStringLiteral("app"))) {
         QVariantMap item;
         item["title"] = tr("Scanning applications...");
@@ -1020,14 +1015,14 @@ void MainWindow::performSearch()
         results.append(item);
     }
 
-    if (results.isEmpty() && !trimmed.isEmpty()
+    if (needsFallback && results.isEmpty()
         && m_settings->searchEngine() == QStringLiteral("File Search")
         && m_settings->isPluginEnabled(QStringLiteral("file"))
         && m_pluginManager->plugin(QStringLiteral("file"))) {
         results = queryFiles(trimmed);
     }
 
-    if (results.isEmpty() && !trimmed.isEmpty()) {
+    if (needsFallback && results.isEmpty()) {
         const QString url = searchUrl(trimmed);
         if (!url.isEmpty()) {
             QVariantMap searchItem;
@@ -1058,7 +1053,7 @@ void MainWindow::performSearch()
         }
     }
 
-    setResults(results);
+    setResults(results, apps);
     updateCommandBar();
     m_pinnedPanel->setVisible(m_launcher->hasPinnedApps() && text.isEmpty() && !m_commandMode);
 }
@@ -1154,7 +1149,7 @@ void MainWindow::applyHostState()
         m_pluginManager->cancelQuery();
         m_commandMode = false;
         m_currentCmd.clear();
-        setResults(m_settings->showAllAppsWhenSearchEmpty() ? m_launcher->search(QString()) : QVariantList());
+        setResults({}, m_settings->showAllAppsWhenSearchEmpty() ? m_launcher->search({}) : QList<AppInfo>{});
         updateCommandBar();
         m_pinnedPanel->setVisible(m_launcher->hasPinnedApps()
                                   && m_searchEdit->text().isEmpty() && !m_commandMode);
@@ -1235,10 +1230,9 @@ void MainWindow::commandParts(QString *command, QString *args) const
     }
 }
 
-void MainWindow::setResults(const QVariantList &results)
+void MainWindow::setResults(const QVariantList &results, const QList<AppInfo> &apps)
 {
-    m_results = results;
-    m_resultsModel->setResults(results);
+    m_resultsModel->setResults(results, apps);
     if (m_resultsModel->rowCount() > 0) m_resultsList->setCurrentIndex(m_resultsModel->index(0, 0));
 }
 

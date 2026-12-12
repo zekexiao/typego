@@ -19,7 +19,7 @@ private:
     static int scoreOf(const QString &name, const QString &desc, const QString &query)
     {
         const AppMatcher::Entry entry = AppMatcher::buildEntry(name, QStringLiteral("C:/x/l.lnk"), desc);
-        const AppMatcher::Match match = AppMatcher::evaluate(entry, query);
+        const AppMatcher::Match match = AppMatcher::Query(query).evaluate(entry);
         return match.matched ? match.score : 0;
     }
 
@@ -32,9 +32,10 @@ private:
             QString name;
         };
         QVector<Node> nodes;
+        const AppMatcher::Query matcher(query);
         for (const Fixture &f : fixtures) {
             const AppMatcher::Entry entry = AppMatcher::buildEntry(f.name, f.path, f.desc);
-            const AppMatcher::Match match = AppMatcher::evaluate(entry, query);
+            const AppMatcher::Match match = matcher.evaluate(entry);
             if (match.matched) nodes.append(Node{entry, match.score, f.name});
         }
         std::sort(nodes.begin(), nodes.end(), [](const Node &a, const Node &b) {
@@ -71,23 +72,24 @@ void TstAppMatcher::buildEntryDerivesAllSearchKeys()
     QCOMPARE(entry.lowerName, QStringLiteral("计算器"));
     QCOMPARE(entry.lowerPath, QStringLiteral("c:/start menu/计算器.lnk"));
     // 拼音键在扫描期算好，搜索期只做字符串比较。
-    QCOMPARE(entry.pinyin, QStringLiteral("jisuanqi"));
-    QCOMPARE(entry.acronym, QStringLiteral("jsq"));
+    QCOMPARE(entry.pinyin.full, QStringLiteral("jisuanqi"));
+    QCOMPARE(entry.pinyin.initials, QStringLiteral("jsq"));
 }
 
 void TstAppMatcher::tokensSplitOnNonAlphanumeric()
 {
-    const QStringList visual{QStringLiteral("visual"), QStringLiteral("studio"), QStringLiteral("code")};
-    const QStringList dbeaver{QStringLiteral("dbeaver"), QStringLiteral("23"), QStringLiteral("0")};
-    const QStringList dashed{QStringLiteral("my"), QStringLiteral("app"), QStringLiteral("2")};
-    const QStringList han{QStringLiteral("焊接助手")};
-
-    QCOMPARE(AppMatcher::buildEntry(QStringLiteral("Visual Studio Code"), QString(), QString()).tokens, visual);
-    QCOMPARE(AppMatcher::buildEntry(QStringLiteral("DBeaver 23.0"), QString(), QString()).tokens, dbeaver);
-    QCOMPARE(AppMatcher::buildEntry(QStringLiteral("My_App-2"), QString(), QString()).tokens, dashed);
-    // 连续汉字不分词，整个名称是一个 token。
-    QCOMPARE(AppMatcher::buildEntry(QStringLiteral("焊接助手"), QString(), QString()).tokens, han);
-    QCOMPARE(AppMatcher::buildEntry(QStringLiteral("   "), QString(), QString()).tokens, QStringList{});
+    using namespace Qt::StringLiterals;
+    QCOMPARE(scoreOf(u"Visual Studio Code"_s, {}, u"studio"_s), AppMatcher::TokenPrefix);
+    QCOMPARE(scoreOf(u"DBeaver 23.0"_s, {}, u"0"_s), AppMatcher::TokenPrefix);
+    QCOMPARE(scoreOf(u"My_App-2"_s, {}, u"app"_s), AppMatcher::TokenPrefix);
+    QCOMPARE(scoreOf(u"My_App-2"_s, {}, u"2"_s), AppMatcher::TokenPrefix);
+    QCOMPARE(scoreOf(u"焊接助手"_s, {}, u"助手"_s), AppMatcher::NameContains);
+    QCOMPARE(scoreOf(u"   "_s, {}, u"word"_s), 0);
+    // 首次出现可能在词中，后面还有更强的词首命中。跨分隔符则只能算包含。
+    QCOMPARE(scoreOf(u"Notepad Pad"_s, {}, u"pad"_s), AppMatcher::TokenPrefix);
+    QCOMPARE(scoreOf(u"My App-2"_s, {}, u"app-2"_s), AppMatcher::NameContains);
+    QCOMPARE(scoreOf(u"My App"_s, {}, u"y app"_s), AppMatcher::NameContains);
+    QCOMPARE(scoreOf(u"Abc"_s, {}, u"  ABC "_s), AppMatcher::ExactName);
 }
 
 void TstAppMatcher::eachTierScores()
@@ -112,14 +114,14 @@ void TstAppMatcher::asciiNamesSkipPinyinKeys()
     // 纯英文名的「拼音」就等于它的小写名，存下来只会让名称包含被抬成拼音包含这一档。
     const AppMatcher::Entry ascii = AppMatcher::buildEntry(
         QStringLiteral("Notepad++"), QStringLiteral("C:/n.lnk"), QString());
-    QVERIFY(ascii.pinyin.isEmpty());
-    QVERIFY(ascii.acronym.isEmpty());
+    QVERIFY(ascii.pinyin.full.isEmpty());
+    QVERIFY(ascii.pinyin.initials.isEmpty());
     QCOMPARE(scoreOf(QStringLiteral("Notepad++"), QString(), QStringLiteral("pad")), AppMatcher::NameContains);
 
     // 含汉字的名称仍要建键，中英混合也一样。
     const AppMatcher::Entry han = AppMatcher::buildEntry(QStringLiteral("编辑器"), QString(), QString());
-    QCOMPARE(han.pinyin, QStringLiteral("bianjiqi"));
-    QCOMPARE(han.acronym, QStringLiteral("bjq"));
+    QCOMPARE(han.pinyin.full, QStringLiteral("bianjiqi"));
+    QCOMPARE(han.pinyin.initials, QStringLiteral("bjq"));
 }
 
 void TstAppMatcher::strongestTierWins()
@@ -136,7 +138,7 @@ void TstAppMatcher::strongestTierWins()
 void TstAppMatcher::emptyQueryMatchesEverythingWithZeroScore()
 {
     const AppMatcher::Entry entry = AppMatcher::buildEntry(QStringLiteral("记事本"), QString(), QString());
-    const AppMatcher::Match match = AppMatcher::evaluate(entry, QString());
+    const AppMatcher::Match match = AppMatcher::Query(QString()).evaluate(entry);
     QVERIFY(match.matched);
     QCOMPARE(match.score, 0);
 }
@@ -229,7 +231,7 @@ void TstAppMatcher::comparatorIsStrictWeakOrder()
     QList<QPair<AppMatcher::Entry, int>> nodes;
     for (const Fixture &f : fixtures) {
         const AppMatcher::Entry entry = AppMatcher::buildEntry(f.name, f.path, f.desc);
-        nodes.append(qMakePair(entry, AppMatcher::evaluate(entry, QStringLiteral("code")).score));
+        nodes.append(qMakePair(entry, AppMatcher::Query(QStringLiteral("code")).evaluate(entry).score));
     }
     for (const auto &a : nodes) {
         // 自反性：任何条目都不应排在自身之前。

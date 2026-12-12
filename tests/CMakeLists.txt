@@ -46,6 +46,12 @@ target_compile_definitions(tst_licenses PRIVATE TYPEGO_SOURCE_DIR="${CMAKE_SOURC
 typego_add_test(tst_release_parser tst_release_parser.cpp)
 typego_add_test(tst_update_check_gate tst_update_check_gate.cpp)
 typego_add_test(tst_app_matcher tst_app_matcher.cpp)
+typego_add_test(tst_app_search tst_app_search.cpp
+    ${CMAKE_SOURCE_DIR}/src/AppLauncher.cpp ${CMAKE_SOURCE_DIR}/src/plugins/AppPlugin.cpp)
+target_link_libraries(tst_app_search PRIVATE Qt6::Concurrent)
+if(WIN32)
+    target_link_libraries(tst_app_search PRIVATE ole32)
+endif()
 typego_add_test(tst_app_usage tst_app_usage.cpp)
 typego_add_test(tst_terminal_launcher tst_terminal_launcher.cpp)
 typego_add_test(tst_directory_listing tst_directory_listing.cpp)

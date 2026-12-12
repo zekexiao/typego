@@ -16,6 +16,7 @@
 #include "utils/UpdateCheckGate.h"
 
 class AppLauncher;
+struct AppInfo;
 class AppHost;
 class PluginManager;
 class Settings;
@@ -149,7 +150,7 @@ private:
 
     QString searchUrl(const QString &query) const;
     void commandParts(QString *command, QString *args) const;
-    void setResults(const QVariantList &results);
+    void setResults(const QVariantList &results, const QList<AppInfo> &apps = {});
     QVariantMap currentItemData() const;
     void rebuildPinnedApps();
     void applyExecutionResult(const PluginInvocation &invocation, const PluginExecutionResult &result);
@@ -193,7 +194,6 @@ private:
     // 正在承载的功能 ID，用于标题栏显示功能名称。
     QString m_hostedPluginId;
 
-    QVariantList m_results;
     bool m_commandMode = false;
     QString m_currentCmd;
     int m_resultsMaximumWindowHeight = 560;
