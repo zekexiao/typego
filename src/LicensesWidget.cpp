@@ -50,9 +50,7 @@ QWidget *createLicensesWidget()
 {
     auto *widget = new QWidget;
     widget->setObjectName(QStringLiteral("licensesWidget"));
-    // 外层弹窗的内容区把剩余空间留给底部的 stretch，这里必须自己占住高度，
-    // 否则清单和条文只会按 sizeHint 画一小块，下半截留白。
-    widget->setMinimumHeight(360);
+    widget->setMinimumHeight(160);
     auto *layout = new QHBoxLayout(widget);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(12);
@@ -61,7 +59,7 @@ QWidget *createLicensesWidget()
     auto *list = new QListWidget(widget);
     list->setObjectName(QStringLiteral("licenseList"));
     // 清单宽度固定，切换组件时右侧正文不会左右跳动。
-    list->setFixedWidth(196);
+    list->setFixedWidth(144);
     for (const LicenseComponent &component : components) {
         auto *item = new QListWidgetItem(component.name, list);
         // 版本只在有值时追加，避免出现「组件名 」这种尾随空格。

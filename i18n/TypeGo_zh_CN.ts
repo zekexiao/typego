@@ -402,7 +402,7 @@
 <context>
     <name>LicensesWidget</name>
     <message>
-        <location filename="../src/LicensesWidget.cpp" line="70"/>
+        <location filename="../src/LicensesWidget.cpp" line="68"/>
         <source>%1 · Version %2</source>
         <translation>%1 · 版本 %2</translation>
     </message>
@@ -970,56 +970,50 @@ Open Settings from the tray icon to choose another shortcut.</source>
         <translation>版本 %1</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="655"/>
-        <location filename="../src/SettingsView.cpp" line="660"/>
+        <location filename="../src/SettingsView.cpp" line="651"/>
         <source>Open Source Licenses</source>
         <translation>开源许可</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="670"/>
-        <source>Built with Qt and other open source components. Open the license list to read every notice.</source>
-        <translation>由 Qt 等开源组件构建，打开许可清单可查看全部声明。</translation>
-    </message>
-    <message>
-        <location filename="../src/SettingsView.cpp" line="715"/>
+        <location filename="../src/SettingsView.cpp" line="701"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="716"/>
+        <location filename="../src/SettingsView.cpp" line="702"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="741"/>
-        <location filename="../src/SettingsView.cpp" line="793"/>
+        <location filename="../src/SettingsView.cpp" line="727"/>
+        <location filename="../src/SettingsView.cpp" line="779"/>
         <source>Shortcut unavailable</source>
         <translation>快捷键不可用</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="797"/>
+        <location filename="../src/SettingsView.cpp" line="783"/>
         <source>Action failed</source>
         <translation>操作失败</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="798"/>
+        <location filename="../src/SettingsView.cpp" line="784"/>
         <source>The application could not be closed. Save your changes and try again.</source>
         <translation>无法关闭此应用，请先保存修改，再重试。</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="651"/>
-        <location filename="../src/SettingsView.cpp" line="689"/>
-        <location filename="../src/SettingsView.cpp" line="695"/>
+        <location filename="../src/SettingsView.cpp" line="645"/>
+        <location filename="../src/SettingsView.cpp" line="676"/>
+        <location filename="../src/SettingsView.cpp" line="682"/>
         <source>Check for Updates</source>
         <translation>检查更新</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="690"/>
+        <location filename="../src/SettingsView.cpp" line="677"/>
         <source>TypeGo %1 is up to date.</source>
         <translation>TypeGo %1 已是最新版本。</translation>
     </message>
     <message>
-        <location filename="../src/SettingsView.cpp" line="695"/>
+        <location filename="../src/SettingsView.cpp" line="682"/>
         <source>Update check failed: %1</source>
         <translation>检查更新失败：%1</translation>
     </message>
