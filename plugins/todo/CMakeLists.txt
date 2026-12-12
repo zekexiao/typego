@@ -5,6 +5,6 @@ add_library(todo_plugin STATIC
     TodoCalendar.cpp
     TodoPopups.cpp
     TodoPriorities.cpp)
-target_link_libraries(todo_plugin PUBLIC Qt6::Core Qt6::Gui Qt6::Widgets)
-target_include_directories(todo_plugin PUBLIC ${CMAKE_SOURCE_DIR}/src)
+# 显式声明 TodoStore 依赖，保证静态链接时核心库排在待办插件之后。
+target_link_libraries(todo_plugin PUBLIC typego_core)
 target_compile_options(todo_plugin PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
