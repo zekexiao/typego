@@ -1,9 +1,12 @@
 #include "IconExtractor.h"
 
-#include <QByteArray>
 #include <QDir>
 #include <QFileInfo>
+
+#ifdef Q_OS_WIN
+#include <QByteArray>
 #include <QImage>
+#include <QScopeGuard>
 #include <QStandardPaths>
 
 #include <qt_windows.h>
@@ -15,12 +18,15 @@
 #ifndef IO_REPARSE_TAG_APPEXECLINK
 #define IO_REPARSE_TAG_APPEXECLINK 0x8000001B
 #endif
+#endif
 
 namespace {
 
-constexpr int kIconSize = 32;
 // 缓存名版本号：提取算法更新后旧缓存自动失效
 constexpr int kCacheVersion = 3;
+
+#ifdef Q_OS_WIN
+constexpr int kIconSize = 32;
 
 QImage hBitmapToImage(HBITMAP hBmp)
 {
@@ -237,12 +243,6 @@ QImage extractImage(const QString &path)
     return shellItemIcon(path);
 }
 
-QString cachePathFor(const QString &path, const QString &cacheDir)
-{
-    QDir(cacheDir).mkpath(QStringLiteral("."));
-    return QDir(cacheDir).filePath(QStringLiteral("%1-%2.png").arg(QString::number(qHash(path), 16)).arg(kCacheVersion));
-}
-
 bool saveNormalized(const QImage &source, const QString &cachePath)
 {
     if (source.isNull())
@@ -251,6 +251,13 @@ bool saveNormalized(const QImage &source, const QString &cachePath)
     if (image.width() != kIconSize || image.height() != kIconSize)
         image = image.scaled(kIconSize, kIconSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     return image.save(cachePath, "PNG");
+}
+#endif
+
+QString cachePathFor(const QString &path, const QString &cacheDir)
+{
+    QDir(cacheDir).mkpath(QStringLiteral("."));
+    return QDir(cacheDir).filePath(QStringLiteral("%1-%2.png").arg(QString::number(qHash(path), 16)).arg(kCacheVersion));
 }
 
 } // namespace
@@ -295,8 +302,6 @@ QString extract(const QString &path, const QString &cacheDir)
     const QImage image = extractImage(resolved);
     if (saveNormalized(image, cachePath))
         return cachePath;
-#else
-    Q_UNUSED(cacheDir)
 #endif
     return QString();
 }
